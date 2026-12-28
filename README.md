@@ -1,5 +1,7 @@
 # Gooya
 
+Free and open-source dictation for Mac. [Website](https://pmzi.dev/gooya/) · [Download the latest release](https://github.com/pmzi/gooya/releases/latest)
+
 [![Gooya demo: free, fast, on-device and multilingual dictation](docs/demo.gif)](docs/demo.mp4)
 
 Watch the full demo with sound: [English narration](docs/demo.mp4) (40 s) or [Persian narration](docs/demo-fa.mp4) (43 s). Its scenes are animated; the words, their timing and the rewrite come from real Gooya output. The voices are generated with Google Gemini.
@@ -65,4 +67,11 @@ $G --clean "um, can we, uh, meet Friday?" en Official
 
 - Live words cannot be corrected after they are inserted. When a tone is on, the text is inserted on release instead, from a more accurate full pass.
 - Cleanup works only in the languages Apple's model supports. Persian is not one of them, so it is inserted as spoken.
-- TinyASR is GPL-3.0. Settle Gooya's license before distributing it.
+
+## License
+
+Gooya is free software. You can redistribute it and modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (GPL-3.0-or-later).
+
+Gooya is distributed without any warranty, including the implied warranties of merchantability or fitness for a particular purpose.
+
+The speech recognition library and models come from [TinyASR](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d311c9968583c60331e03ab097b) (GPL-3.0-or-later). The setup script fetches the pinned source and bundled models.
