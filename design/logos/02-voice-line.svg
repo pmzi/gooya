@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<title>Gooya: Voice to text</title>
-<path fill="#141416" d="M360 100H664C850 100 924 174 924 360V664C924 850 850 924 664 924H360C174 924 100 850 100 664V360C100 174 174 100 360 100Z"/>
-<path fill="none" stroke="#F4F4F5" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" d="M200 512H224C244 512 234 456 256 456C280 456 288 624 320 624C356 624 362 318 402 318C442 318 448 674 486 674C518 674 524 442 552 442C576 442 582 512 608 512H688"/>
-<path fill="none" stroke="#FF4757" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" d="M784 340V684"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><title>Gooya: Voice to text</title><path fill="#141416" d="M360 100H664C850 100 924 174 924 360V664C924 850 850 924 664 924H360C174 924 100 850 100 664V360C100 174 174 100 360 100Z"/><path fill="none" stroke="#F4F4F5" stroke-linecap="round" stroke-linejoin="round" stroke-width="52" d="M200 512H224C244 512 234 456 256 456C280 456 288 624 320 624C356 624 362 318 402 318C442 318 448 674 486 674C518 674 524 442 552 442C576 442 582 512 608 512H688"/><path fill="none" stroke="#FF4757" stroke-linecap="round" stroke-linejoin="round" stroke-width="52" d="M784 340V684"/></svg>
