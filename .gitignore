@@ -6,3 +6,5 @@ build/
 .DS_Store
 Sources/CTinyASR/*.h
 site/download/
+
+.wrangler/

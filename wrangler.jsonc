@@ -1,0 +1,11 @@
+{
+  "name": "gooya",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "pmzi.dev/gooya", "zone_name": "pmzi.dev" },
+    { "pattern": "pmzi.dev/gooya/*", "zone_name": "pmzi.dev" }
+  ],
+  "build": { "command": "bash scripts/build-site.sh" },
+  "assets": { "directory": "./build/website", "html_handling": "auto-trailing-slash" }
+}
