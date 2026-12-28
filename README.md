@@ -40,7 +40,7 @@ Until the input method is set up, Gooya falls back to a macOS Service, which doe
 
 A single modifier can't be a hot key, so Gooya remaps the talk key to F18 while it is open, and restores it when it quits. If Gooya crashes, reopen and quit it, or restart the Mac, to restore the key.
 
-To uninstall, quit Gooya and delete `~/Library/Input Methods/GooyaInput.app`.
+To uninstall, quit Gooya from its menu bar icon and delete `~/Library/Input Methods/GooyaInput.app`.
 
 The input method idea and several findings come from [nimbo](https://github.com/vladkens/nimbo) (MIT).
 

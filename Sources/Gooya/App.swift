@@ -72,6 +72,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) { SingleKey.use(nil) }
 
+    /// Quit in the Dock closes the window and leaves Gooya in the menu bar. Every other quit, such as
+    /// from the menu bar, ⌘Q or logging out, goes through.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == kAEQuitApplication,
+              let pid = event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value,
+              NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock"
+        else { return .terminateNow }
+        window?.close()
+        NSApp.setActivationPolicy(.accessory)
+        return .terminateCancel
+    }
+
     /// Clicking the Dock icon brings the window back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         open()
@@ -135,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.center()
             self.window = window
         }
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
