@@ -2,10 +2,9 @@
 
 The static Worker serves `site/` at https://pmzi.dev/gooya/. Wrangler runs
 `scripts/build-site.sh` to stage the files under the URL prefix. The local
-`site/download/` directory is excluded. The build splits the installer in `releases/` into
-two assets under Cloudflare's 25 MiB limit. The download handler streams
-them as one attachment. When updating it, change the filename in the build
-script, download handler, Wrangler configuration and site link together.
+`site/download/` directory is excluded. The English and [Persian](https://pmzi.dev/gooya/fa/)
+pages share CSS, JavaScript, and media. Update the release and direct GitHub
+installer links in both `site/index.html` and `site/fa/index.html` after publishing a release.
 
 Run `bash scripts/build-site.sh` before the first preview on a fresh checkout.
 Use `npx --yes wrangler@4.172.1 dev` and open `/gooya/`.

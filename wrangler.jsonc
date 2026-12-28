@@ -1,12 +1,11 @@
 {
   "name": "gooya",
   "compatibility_date": "2026-10-01",
-  "main": "scripts/download.js",
   "workers_dev": false,
   "routes": [
     { "pattern": "pmzi.dev/gooya", "zone_name": "pmzi.dev" },
     { "pattern": "pmzi.dev/gooya/*", "zone_name": "pmzi.dev" }
   ],
   "build": { "command": "bash scripts/build-site.sh" },
-  "assets": { "binding": "ASSETS", "directory": "./build/website", "run_worker_first": ["/gooya/download/Gooya-0.1.0.dmg"], "html_handling": "auto-trailing-slash" }
+  "assets": { "directory": "./build/static-site", "html_handling": "auto-trailing-slash" }
 }

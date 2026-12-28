@@ -37,9 +37,10 @@
 
   // Hero loop: press the key, type English, release; then the same in Persian.
   const demo = $('#demo'), live = $('[data-live]'), lang = $('[data-lang]');
+  const persian = document.documentElement.lang === 'fa';
   const takes = [
-    { id: 'en', name: 'English', dir: 'ltr', words: ['The', ' meeting', ' is', ' tomorrow', ' at', ' ten.'] },
-    { id: 'fa', name: 'Persian', dir: 'rtl', words: ['سلام،', ' فردا', ' ساعت', ' ده', ' می‌بینمت!'] },
+    { id: 'en', name: persian ? 'انگلیسی' : 'English', dir: 'ltr', words: ['The', ' meeting', ' is', ' tomorrow', ' at', ' ten.'] },
+    { id: 'fa', name: persian ? 'فارسی' : 'Persian', dir: 'rtl', words: ['سلام،', ' فردا', ' ساعت', ' ده', ' می‌بینمت!'] },
   ];
   let visible = false, wake = () => {};
   const running = () => visible && !document.hidden;

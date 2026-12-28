@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Served at /gooya and /gooya/: add the slash before any relative URL is resolved. -->
+<script>(function(){var p=location.pathname;if(location.protocol!=="file:"&&!/\/$|\.html?$/.test(p))history.replaceState(null,"",p+"/"+location.search+location.hash)})()</script>
+<title>گویا | تبدیل گفتار به متن در مک، رایگان و متن‌باز</title>
+<meta name="description" content="کلید ⌘ سمت راست را نگه دارید و حرف بزنید. گویا در هر برنامه‌ای برایتان تایپ می‌کند. گفتار شما روی خود مک به متن تبدیل می‌شود، حتی به فارسی.">
+<link rel="canonical" href="https://pmzi.dev/gooya/fa/">
+<link rel="alternate" hreflang="en" href="https://pmzi.dev/gooya/">
+<link rel="alternate" hreflang="fa" href="https://pmzi.dev/gooya/fa/">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pmzi.dev/gooya/fa/">
+<meta property="og:title" content="گویا | تبدیل گفتار به متن در مک، رایگان و متن‌باز">
+<meta property="og:description" content="کلید ⌘ سمت راست را نگه دارید و حرف بزنید. گویا در هر برنامه‌ای برایتان تایپ می‌کند. گفتار شما روی خود مک به متن تبدیل می‌شود، حتی به فارسی.">
+<meta property="og:image" content="https://pmzi.dev/gooya/assets/poster.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:alt" content="گویا در حال تایپ متن فارسی و انگلیسی روی مک">
+<meta property="og:image:alt" content="Gooya typing English and Persian text on a Mac">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E0E10">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="stylesheet" href="../style.css">
+<script src="../main.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 18 18"><path fill="#FF4757" d="M.7 10.6C.7 7.6 2.1 5.2 4.7 4l.7 1.5C4.200 6.100 3.400 7 3.100 8.100C4.500 8 5.700 9.200 5.700 10.700S4.600 13.400 3.200 13.400C1.700 13.400 .7 12.200 .7 10.600ZM6.900 10.600C6.900 7.600 8.300 5.200 10.900 4l.7 1.500C10.400 6.100 9.600 7 9.300 8.100C10.700 8 11.900 9.200 11.900 10.700S10.800 13.400 9.400 13.400C7.900 13.400 6.900 12.200 6.900 10.600Z"/><rect fill="#F4F4F5" x="14.5" y="3.5" width="2" height="11" rx="1"/></symbol></svg>
+
+<header class="top"><div class="bar wrap">
+  <a class="brand" href="#top"><svg width="28" height="28" aria-hidden="true"><use href="#logo"/></svg>گویا</a>
+  <nav aria-label="بخش‌های صفحه"><a href="#how">روش کار</a><a href="#languages">زبان‌ها</a><a href="#cleanup">ویرایش متن</a><a href="#setup">راه‌اندازی</a></nav>
+  <a class="locale" href="../" hreflang="en" lang="en" dir="ltr">English</a>
+</div></header>
+
+<main id="top">
+<section class="hero wrap">
+  <div class="copy">
+    <h1>شما بگویید،<br>گویا می‌نویسد.</h1>
+    <p class="lead">کلید ⌘ سمت راست را نگه دارید و حرف بزنید. گویا در هر برنامه‌ای، همان‌جا که نشانگر است، برایتان تایپ می‌کند. تبدیل گفتار به متن روی خود مک انجام می‌شود.</p>
+    <p class="claims"><em>رایگان و متن‌باز</em> <a href="https://github.com/pmzi/gooya">مشاهده در گیت‌هاب <span aria-hidden="true">↗</span></a></p>
+    <!-- CTA: the single download link. -->
+    <a class="cta" href="https://github.com/pmzi/gooya/releases/download/v0.1.0/Gooya-0.1.0.dmg">دانلود برای مک</a>
+    <p class="req"><a href="https://github.com/pmzi/gooya/releases/tag/v0.1.0" dir="ltr">v0.1.0</a> · ۴۰ مگابایت · مک با تراشهٔ اپل · <bdi>macOS 14</bdi> یا جدیدتر</p>
+    <div class="note first">
+      <p><strong>گویا هنوز تأییدیهٔ اپل را ندارد.</strong> به همین دلیل، مک در اولین اجرا جلوی باز شدن برنامه را می‌گیرد.</p>
+      <ol><li>گویا را به پوشهٔ <bdi>Applications</bdi> بکشید.</li><li>یک بار برنامه را باز کنید.</li><li>در <bdi>System Settings</bdi> به بخش <bdi>Privacy &amp; Security</bdi> بروید و روی <strong dir="ltr">Open Anyway</strong> کلیک کنید.</li></ol>
+    </div>
+  </div>
+
+  <div class="demo" id="demo" dir="ltr" aria-label="نمونهٔ تایپ به انگلیسی و فارسی با نگه داشتن کلید کامند سمت راست">
+    <div class="menubar" aria-hidden="true"><span class="pill"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Mon 9:41</span></div>
+    <div class="live" aria-hidden="true">
+      <div class="live-head"><b>در حال شنیدن</b><span data-lang>فارسی</span></div>
+      <p data-live dir="rtl" lang="fa">سلام، فردا ساعت ده می‌بینمت!</p>
+    </div>
+    <div class="window">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p class="line" lang="en"><span data-en>The meeting is tomorrow at ten.</span><span class="caret" data-caret="en"></span></p>
+      <p class="line" dir="rtl" lang="fa"><span data-fa>سلام، فردا ساعت ده می‌بینمت!</span><span class="caret on" data-caret="fa"></span></p>
+    </div>
+    <div class="key" aria-hidden="true"><span>⌘</span><small>command</small></div>
+  </div>
+</section>
+
+<section class="wrap video reveal" id="video">
+  <div class="head">
+    <h2>ببینید گویا چطور کار می‌کند</h2>
+    <div class="toggle" role="group" aria-label="زبان گوینده" hidden>
+      <button type="button" aria-pressed="true" data-src="../media/demo-fa.mp4" lang="fa">فارسی</button>
+      <button type="button" aria-pressed="false" data-src="../media/demo-en.mp4" lang="en">English</button>
+    </div>
+  </div>
+  <div class="player">
+    <video controls playsinline preload="none" poster="../assets/poster.jpg" src="../media/demo-fa.mp4"></video>
+    <button class="play" type="button" aria-label="پخش ویدیو" hidden></button>
+  </div>
+  <noscript><p class="muted"><a href="../media/demo-en.mp4">تماشای ویدیو با گویندهٔ انگلیسی</a></p></noscript>
+</section>
+
+<section class="band line-top" id="how">
+  <div class="wrap split">
+    <div class="reveal">
+      <h2>نگه دارید،<br>بگویید و رها کنید</h2>
+      <ol class="steps">
+        <li>جایی که می‌خواهید تایپ کنید کلیک کنید.</li>
+        <li>کلید ⌘ سمت راست را نگه دارید و حرف بزنید. هم‌زمان با صحبت شما، کلمه‌ها تایپ می‌شوند و متن را زیر آیکون گویا در نوار منو هم می‌بینید.</li>
+        <li>برای پایان، کلید را رها کنید. برای لغو، <bdi>Esc</bdi> را بزنید. اگر لحنی انتخاب کرده باشید، متن پس از رها کردن کلید وارد می‌شود.</li>
+      </ol>
+      <p class="muted small">کلید دیگری را ترجیح می‌دهید؟ می‌توانید ⌥ یا ⌃ سمت راست یا <bdi>Caps Lock</bdi> را انتخاب کنید یا میان‌بر دلخواهتان را بسازید.</p>
+    </div>
+    <img class="shot wide-only reveal" src="../assets/shortcuts.png" width="1240" height="836" loading="lazy" alt="تنظیمات میان‌بر گویا با کلید کامند سمت راست برای شروع گفتار">
+  </div>
+</section>
+
+<section class="band alt" id="languages">
+  <div class="wall" aria-hidden="true">
+    <div class="row"><p>English · فارسی · Español · 日本語 · Français · العربية · Deutsch · 한국어 · Русский · हिन्दी · Português · </p></div>
+    <div class="row back"><p>Türkçe · Italiano · Українська · 中文 · Ελληνικά · Polski · עברית · ไทย · Nederlands · বাংলা · Svenska · </p></div>
+    <div class="row"><p>ქართული · Tiếng Việt · தமிழ் · Magyar · Suomi · Հայերեն · Română · اردو · Čeština · Bahasa Indonesia · Қазақша · </p></div>
+  </div>
+  <div class="wrap split flip">
+    <img class="shot wide-only reveal" src="../assets/languages.png" width="1240" height="836" loading="lazy" alt="فهرست زبان‌های پیش‌فرض و دانلودشده در گویا">
+    <div class="reveal">
+      <h2 class="count"><b>۹۲</b> زبان و گویش، بدون نیاز به اینترنت</h2>
+      <p class="muted">انگلیسی، اسپانیایی، ایتالیایی و پرتغالی از ابتدا در برنامه هستند. برای فارسی و زبان‌های دیگر، کافی است بستهٔ هر زبان را یک بار دانلود کنید (۳۰ تا ۴۰ مگابایت). بعد از آن می‌توانید آفلاین کار کنید. در حالت خودکار، گویا تشخیص می‌دهد به کدام‌یک از زبان‌های انتخابی‌تان صحبت می‌کنید.</p>
+      <ul class="list narrow-only"><li>انگلیسی<span>پیش‌فرض</span></li><li>اسپانیایی<span>پیش‌فرض</span></li><li>فارسی<span>نیاز به دانلود</span></li><li>ژاپنی<span>نیاز به دانلود</span></li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap band" id="cleanup">
+  <h2>راحت بگویید، مرتب بنویسید</h2>
+  <div class="pair reveal">
+    <div class="card"><h3>شما به انگلیسی می‌گویید</h3><p lang="en" dir="ltr"><s>Um,</s> so the meeting is, <s>uh,</s> moved to Friday because, <s>um,</s> we still need the numbers from the design team.</p></div>
+    <div class="card out"><h3>گویا با لحن رسمی می‌نویسد</h3><p lang="en" dir="ltr">The meeting has been moved to Friday due to the need for numbers from the design team.</p></div>
+  </div>
+  <div class="pair">
+    <p class="muted">واژه‌های اضافه را حذف کنید، یکی از لحن‌های آماده را انتخاب کنید یا لحن دلخواهتان را بنویسید.</p>
+    <div class="note"><p><strong>گویا فارسی را همان‌طور که می‌گویید تایپ می‌کند.</strong> حذف واژه‌های اضافه و تغییر لحن به مدل محلی <bdi>Apple Intelligence</bdi> در <bdi>macOS 26</bdi> نیاز دارد و فقط برای زبان‌هایی کار می‌کند که این مدل پشتیبانی می‌کند.</p></div>
+  </div>
+</section>
+
+<section class="band line-top">
+  <ul class="wrap features reveal">
+    <li><h3>روی مک شما</h3><p>گفتار شما روی همین دستگاه به متن تبدیل می‌شود.</p></li>
+    <li><h3>بدون تاریخچه</h3><p>گویا آنچه را می‌گویید ذخیره نمی‌کند.</p></li>
+    <li><h3>واژه‌های دلخواه</h3><p>نام‌ها و اصطلاحات تخصصی را به گویا یاد بدهید.</p></li>
+    <li><h3>انتخاب میکروفون</h3><p>خودتان انتخاب کنید گویا از کدام میکروفون استفاده کند.</p></li>
+  </ul>
+</section>
+
+<section class="band alt" id="setup">
+  <div class="wrap setup reveal">
+    <h2>دو مجوز برای شروع</h2>
+    <div class="note">
+      <p><strong>دسترسی به میکروفون</strong> برای اینکه گویا صدایتان را بشنود.</p>
+      <p><strong>فعال کردن یک روش ورودی پنهان</strong> برای تایپ در برنامه‌ای که با آن کار می‌کنید. قابلیت دیکتهٔ اپل هم از همین روش استفاده می‌کند. مک هشدار می‌دهد که روش‌های ورودی ممکن است به آنچه تایپ می‌کنید دسترسی داشته باشند. روش ورودی گویا کلیدهایی را که می‌زنید دریافت نمی‌کند.</p>
+      <p class="muted">ممکن است لازم باشد برنامه‌هایی را که هنگام راه‌اندازی باز بودند، یک بار ببندید و دوباره باز کنید.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="line-top"><div class="wrap"><strong>گویا · تبدیل گفتار به متن در مک</strong><span>تشخیص گفتار با <bdi>TinyASR</bdi></span></div></footer>
+</body>
+</html>
