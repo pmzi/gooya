@@ -1,5 +1,9 @@
 # Gooya
 
+[![Gooya demo: hold a key, talk, and the words are typed](docs/demo.gif)](docs/demo.mp4)
+
+[Watch the full demo with sound](docs/demo.mp4) (34 s). Its scenes are animated; the words, their timing and the rewrite come from real Gooya output.
+
 Tiny native macOS dictation app. Hold Right ⌘ and talk: words appear where your cursor is as you speak. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
 
 ## Build
@@ -9,6 +13,7 @@ Needs Xcode and Rust, on Apple Silicon.
 ```sh
 ./scripts/setup.sh   # once: builds TinyASR, unpacks models
 ./scripts/build.sh   # builds build/Gooya.app
+./scripts/package.sh # optional: packs it into a DMG
 open build/Gooya.app
 ```
 
@@ -49,6 +54,7 @@ $G --clean "um, can we, uh, meet Friday?" en Official
 
 ## Limits
 
-- Live words cannot be corrected after they are inserted. Tapping uses the more accurate full pass, and only tapping can rewrite the tone.
+- Live words cannot be corrected after they are inserted. When a tone is on, the text is inserted on release instead, from a more accurate full pass.
 - Cleanup works only in the languages Apple's model supports. Persian is not one of them, so it is inserted as spoken.
+- The DMG is signed for development and not notarized, so macOS blocks it on other Macs.
 - TinyASR is GPL-3.0. Settle Gooya's license before distributing it.
