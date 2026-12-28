@@ -8,3 +8,4 @@ Sources/CTinyASR/*.h
 site/download/
 
 .wrangler/
+desktop/target/

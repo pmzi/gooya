@@ -1,0 +1,8 @@
+desktop/target
+vendor/tinyasr/target
+vendor/tinyasr/models
+.build
+build
+.git
+site/media
+.claude
