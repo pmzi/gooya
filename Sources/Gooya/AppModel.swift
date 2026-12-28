@@ -28,6 +28,8 @@ final class AppModel: ObservableObject {
     @Published var history: [Entry] = AppModel.loadHistory()
     @Published var liveText = ""
     @Published var liveLanguage: String?
+    /// The shortcut is held, and words go into the text field as they are spoken.
+    @Published private(set) var isTyping = false
     @Published var installed = Catalog.shared.installedLanguages
     @Published var installing: Set<String> = []
 
@@ -51,7 +53,9 @@ final class AppModel: ObservableObject {
     private let recorder = Recorder()
     private let transcriber = Transcriber()
     private var chunks: AsyncStream<[Float]>.Continuation?
-    private var live: Task<String, Never>?
+    private var live: Task<LiveWords, Never>?
+    private var typer: LiveTyper?
+    private var untyped = ""
     private var replyExpired = false
     private var startedByKey = false
 
@@ -120,6 +124,9 @@ final class AppModel: ObservableObject {
         }
         chunks = continuation
         startedByKey = false
+        isTyping = false
+        typer = nil
+        untyped = ""
         message = nil
         liveText = ""
         liveLanguage = languageID == Self.auto ? nil : languageID
@@ -129,7 +136,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Shows words while the user talks. Returns the live transcript.
-    private func runLive(_ stream: AsyncStream<[Float]>) async -> String {
+    private func runLive(_ stream: AsyncStream<[Float]>) async -> LiveWords {
         var waiting: [Float] = []
         var started = false
         for await chunk in stream {
@@ -145,19 +152,35 @@ final class AppModel: ObservableObject {
                     try await transcriber.beginLive(liveLanguage!, words: words)
                     started = true
                 }
-                let text = await transcriber.pushLive(waiting)
+                let words = await transcriber.pushLive(waiting)
                 waiting = []
-                if text != liveText { liveText = text }
+                let now = text(words.words)
+                if now != liveText { liveText = now }
+                if isTyping {
+                    if typer == nil { typer = LiveTyper(language: liveLanguage!, removeFillers: removeFillers) }
+                    untyped += typer!.next(words)
+                }
             } catch {
                 message = error.localizedDescription
-                return ""
+                return LiveWords()
             }
         }
-        return started ? await transcriber.finishLive() : ""
+        return started ? await transcriber.finishLive() : LiveWords()
     }
 
-    /// `reply` gets the text, or nil when there is none.
-    /// Without `reply`, the text is pasted or copied.
+    /// Words become available from `takeTyped` while the user talks. A rewritten tone needs the whole text first.
+    func startTyping() {
+        if tone == .spoken { isTyping = true }
+    }
+
+    var hasTyped: Bool { !untyped.isEmpty }
+
+    func takeTyped() -> String {
+        defer { untyped = "" }
+        return untyped
+    }
+
+    /// `reply` gets the text, or nil when there is none. Without `reply`, the text is pasted or copied.
     func finish(reply: ((String?) -> Void)? = nil) {
         guard phase == .listening else {
             reply?(nil)
@@ -187,7 +210,17 @@ final class AppModel: ObservableObject {
         replyExpired = false
         Task {
             var result: String?
-            let liveResult = await live?.value ?? ""
+            let liveWords = await live?.value ?? LiveWords()
+            let liveResult = text(liveWords.words)
+            if typer?.inserted.isEmpty == false {
+                // Part of the text is in the field already, so add only what is missing.
+                let rest = untyped + typer!.next(liveWords, final: true)
+                remember(typer!.inserted)
+                untyped = ""
+                deliver(rest.isEmpty ? nil : rest, reply: replyExpired ? nil : reply)
+                await transcriber.unloadWhenIdle(after: 60)
+                return
+            }
             do {
                 var language = liveLanguage
                 if language == nil { language = try await transcriber.detect(samples, candidates: installed.map(\.id)) }

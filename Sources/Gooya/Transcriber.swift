@@ -1,7 +1,7 @@
 import CTinyASR
 import Foundation
 
-private struct Word: Decodable {
+struct Word: Decodable {
     let text: String
     /// True when the word is written without a space before it.
     let join: Bool?
@@ -12,7 +12,13 @@ private struct Event: Decodable {
     let words, open, tail: [Word]?
 }
 
-private func text(_ words: [Word]) -> String {
+struct LiveWords {
+    var words: [Word] = []
+    /// The first `settled` words will not change any more.
+    var settled = 0
+}
+
+func text(_ words: [Word]) -> String {
     words.reduce(into: "") { result, word in
         if !result.isEmpty, word.join != true, !result.hasSuffix("\n") { result += " " }
         result += word.text
@@ -96,12 +102,12 @@ actor Transcriber {
         if !words.isEmpty { tinyasr_session_set_context(session, words.joined(separator: ", "), nil, nil, 0) }
     }
 
-    func pushLive(_ samples: [Float]) -> String {
+    func pushLive(_ samples: [Float]) -> LiveWords {
         apply(decode(tinyasr_session_push(session, samples, samples.count)))
     }
 
-    func finishLive() -> String {
-        guard session != nil else { return "" }
+    func finishLive() -> LiveWords {
+        guard session != nil else { return LiveWords() }
         let result = apply(decode(tinyasr_session_finish(session)))
         endLive()
         return result
@@ -114,7 +120,7 @@ actor Transcriber {
         pending = []
     }
 
-    private func apply(_ events: [Event]) -> String {
+    private func apply(_ events: [Event]) -> LiveWords {
         for event in events {
             switch event.type {
             case "commit":
@@ -127,7 +133,7 @@ actor Transcriber {
             default: break
             }
         }
-        return text(committed + pending)
+        return LiveWords(words: committed + pending, settled: committed.count)
     }
 
     // MARK: Final text

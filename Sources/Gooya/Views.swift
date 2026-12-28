@@ -74,13 +74,13 @@ struct HomeView: View {
 
     var body: some View {
         HStack {
-            Title(model.usesSingleKey ? "\(model.tapToTalk ? "Tap" : "Hold") \(model.talkKey.rawValue) and talk." : "Press \(DictationService.shortcut) and talk.")
+            Title(model.usesSingleKey ? "\(model.tapToTalk ? "Tap" : "Hold") \(model.talkKey.rawValue) and talk." : "Hold \(DictationService.shortcut) and talk.")
             Spacer()
             LanguagePicker(model: model)
         }
         Text(model.usesSingleKey
             ? "\(model.tapToTalk ? "Tap again" : "Release"), and the text lands where your cursor is."
-            : "Click into any text field first. Press it again to insert the text, or hold it while you talk.")
+            : "Click into a text field first. Words appear as you speak. Or tap it to start, and again to insert everything at once.")
             .foregroundStyle(.secondary)
         if !model.micAllowed {
             HStack {
@@ -236,7 +236,7 @@ struct ShortcutsView: View {
     var body: some View {
         Title("Shortcuts")
         Text("\(DictationService.shortcut) dictates into the text field you are in.").font(.headline)
-        Text("Press it to start and again to insert, or hold it while you talk. Escape cancels. Needs no extra permission.")
+        Text("Hold it and words appear as you speak. Or tap it to start, and again to insert everything at once; Escape cancels. Tapping is more accurate, and only tapping can rewrite the tone. Needs no extra permission.")
             .foregroundStyle(.secondary)
         Button("Change shortcut…") {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts")!)
@@ -298,9 +298,9 @@ struct LiveView: View {
                 } else {
                     Text(model.usesSingleKey
                         ? "\(model.tapToTalk ? "Tap" : "Release") \(model.talkKey.rawValue) to insert"
-                        : "\(DictationService.shortcut) to insert")
+                        : model.isTyping ? "Release to finish" : "\(DictationService.shortcut) to insert")
                     Spacer()
-                    Text("esc to cancel")
+                    if !model.isTyping { Text("esc to cancel") }
                 }
             }
             .font(.caption)

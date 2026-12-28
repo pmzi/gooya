@@ -1,6 +1,6 @@
 # Gooya
 
-Tiny native macOS dictation app. Press ⌥⌘Space, talk, press it again: the text lands where your cursor is. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
+Tiny native macOS dictation app. Hold ⌥⌘Space and talk: words appear where your cursor is as you speak. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
 
 ## Build
 
@@ -12,11 +12,11 @@ Needs Xcode and Rust, on Apple Silicon.
 open build/Gooya.app
 ```
 
-Gooya needs Microphone access only. Click into a text field, press ⌥⌘Space, talk, and press it again. Or hold it while you talk. Escape cancels.
+Gooya needs Microphone access only. Click into a text field and hold ⌥⌘Space while you talk. Or tap it to start, and again to insert everything at once; Escape cancels.
 
 ## How text gets in
 
-`Dictate with Gooya` is a macOS Service. The app you type in handles the shortcut, asks Gooya for text and inserts the answer itself, so Gooya needs no permission to control other apps and does not touch the clipboard. An app that was already open when Gooya was first installed may need a restart to see the shortcut.
+`Dictate with Gooya` is a macOS Service. The app you type in handles the shortcut, asks Gooya for text and inserts the answer itself, so Gooya needs no permission to control other apps and does not touch the clipboard. While the shortcut is held, the key repeats and each repeat asks again, which is how words go in live. An app that was already open when Gooya was first installed may need a restart to see the shortcut.
 
 A single talk key such as fn is optional (Shortcuts page). It needs System & App Protection Override on macOS 27.3 or later, or Accessibility before that.
 
@@ -40,5 +40,6 @@ $G --clean "um, can we, uh, meet Friday?" en Official
 
 ## Limits
 
+- Live words cannot be corrected after they are inserted. Tapping uses the more accurate full pass, and only tapping can rewrite the tone.
 - Cleanup works only in the languages Apple's model supports. Persian is not one of them, so it is inserted as spoken.
 - TinyASR is GPL-3.0. Settle Gooya's license before distributing it.

@@ -12,21 +12,26 @@ func runCommand(_ arguments: [String]) async throws {
         guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
               let resampler = Resampler(from: file.processingFormat) else { throw GooyaError("Unreadable audio") }
         try file.read(into: buffer)
-        let samples = resampler.convert(buffer), words = Array(arguments.dropFirst(3))
+        let samples = resampler.convert(buffer), custom = Array(arguments.dropFirst(3))
         let transcriber = Transcriber()
         var language = arguments[2]
         if language == "auto" {
             language = try await transcriber.detect(samples, candidates: Catalog.shared.installedLanguages.map(\.id)) ?? "en"
         }
-        try await transcriber.beginLive(language, words: words)
+        try await transcriber.beginLive(language, words: custom)
+        var typer = LiveTyper(language: language, removeFillers: true)
         for start in stride(from: 0, to: samples.count, by: 1600) {
-            _ = await transcriber.pushLive(Array(samples[start..<min(start + 1600, samples.count)]))
+            let now = await transcriber.pushLive(Array(samples[start..<min(start + 1600, samples.count)]))
+            let piece = typer.next(now)
+            if !piece.isEmpty { print(String(format: "%5.1f s  %@", Double(start) / 16_000, piece)) }
         }
-        let live = await transcriber.finishLive()
-        let full = try await transcriber.transcribe(samples, language: language, words: words)
+        let words = await transcriber.finishLive()
+        print("  end    \(typer.next(words, final: true))\ntyped:    \(typer.inserted)")
+        let live = text(words.words)
+        let full = try await transcriber.transcribe(samples, language: language, words: custom)
         let raw = Transcriber.best(full: full, live: live)
         print("language: \(language)\nlive:     \(live)\nfull:     \(full)")
-        print("final:    \(await Cleanup.apply(raw, language: language, options: CleanupOptions(words: words)))")
+        print("final:    \(await Cleanup.apply(raw, language: language, options: CleanupOptions(words: custom)))")
     case "--clean":
         let tone = arguments.count > 3 ? Tone(rawValue: arguments[3]) ?? .spoken : .spoken
         let options = CleanupOptions(tone: tone, customTone: arguments.count > 4 ? arguments[4] : "")
