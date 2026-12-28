@@ -176,29 +176,39 @@ final class AppModel: ObservableObject {
 
     /// Shows words while the user talks. Returns the live transcript.
     private func runLive(_ stream: AsyncStream<[Float]>) async -> LiveWords {
-        var waiting: [Float] = []
+        var heard: [Float] = [], waiting: [Float] = []
         var started = false, checked = 0
+        // Auto shows its best guess at once and corrects it. Typed words can't be taken back, so they wait
+        // until the language is clear.
+        var isClear = languageID != Self.auto
         for await chunk in stream {
             waiting += chunk
             do {
-                if !started {
-                    if liveLanguage == nil {
-                        // Typed words can't be taken back, so wait until the choice is clear.
-                        guard waiting.count >= checked + 8_000 else { continue }
-                        checked = waiting.count
-                        guard let guess = try await transcriber.detect(waiting, candidates: autoLanguages),
-                              guess.speech >= 3 || guess.speech >= 1.2 && guess.share >= 0.85 else { continue }
-                        liveLanguage = guess.language
+                if !isClear {
+                    heard += chunk
+                    if heard.count >= checked + 8_000 {
+                        checked = heard.count
+                        if let guess = try await transcriber.detect(heard, candidates: autoLanguages) {
+                            isClear = guess.speech >= 3 || guess.speech >= 1.2 && guess.share >= 0.85
+                            if guess.language != liveLanguage {
+                                liveLanguage = guess.language
+                                started = false
+                                waiting = heard
+                            }
+                        }
                     }
-                    try await transcriber.beginLive(liveLanguage!, words: words)
+                }
+                guard let language = liveLanguage else { continue }
+                if !started {
+                    try await transcriber.beginLive(language, words: words)
                     started = true
                 }
                 let words = await transcriber.pushLive(waiting)
                 waiting = []
                 let now = text(words.words)
                 if now != liveText { liveText = now }
-                if isTyping {
-                    if typer == nil { typer = LiveTyper(language: liveLanguage!, removeFillers: removeFillers) }
+                if isTyping, isClear {
+                    if typer == nil { typer = LiveTyper(language: language, removeFillers: removeFillers) }
                     untyped += typer!.next(words)
                     onWords()
                 }
