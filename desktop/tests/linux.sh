@@ -46,7 +46,8 @@ dictate() {
     [ "$typed" = "$(cat "$HOME/typed.txt")" ] || { echo "FAIL: text kept arriving"; failed=1; }
     # Punctuation and capitals differ between the live and the final pass.
     local plain=$(echo "$typed" | python3 -c 'import sys; print(" ".join("".join(c for c in sys.stdin.read().lower() if c.isalnum() or c in " \u200c").split()))')
-    [ "$plain" = "$3" ] || { echo "FAIL: expected '$3', got '$plain'"; failed=1; }
+    # The model writes numbers as words or digits.
+    [[ "$plain" =~ ^$3$ ]] || { echo "FAIL: expected '$3', got '$plain'"; failed=1; }
     [ -s "$HOME/gooya.log" ] && sed 's/^/  log: /' "$HOME/gooya.log"
     kill -TERM $app; wait $app || true
     kill $field; wait $field 2>/dev/null || true
@@ -57,6 +58,6 @@ dictate() {
 dictate en tests/en.wav "the meeting is tomorrow at 10 please bring the quarterly report and do not forget your laptop"
 "$gooya" --install fa
 "$gooya" --transcribe tests/fa.wav fa
-dictate fa tests/fa.wav "سلام فردا ساعت ده می‌بینمت"
+dictate fa tests/fa.wav "سلام فردا ساعت (ده|۱۰) می‌بینمت"
 [ $failed = 0 ] && echo PASS
 exit $failed

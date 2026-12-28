@@ -49,7 +49,8 @@ function Test-Dictation($language, $recording, $expected) {
     Say "[$language] typed in total: $typed"
     Wait-Pumping 2
     if ($box.Text -ne $typed) { Fail "[$language] text kept arriving" }
-    if ((Get-Plain $typed) -ne $expected) { Fail "[$language] expected '$expected', got '$(Get-Plain $typed)'" }
+    # The model writes numbers as words or digits.
+    if ((Get-Plain $typed) -notmatch "^$expected$") { Fail "[$language] expected '$expected', got '$(Get-Plain $typed)'" }
     if ($app.HasExited) { Fail "[$language] gooya exited" } else { Stop-Process -Id $app.Id }
     Get-Content "$env:TEMP\gooya.log" -ErrorAction SilentlyContinue | ForEach-Object { Say "log: $_" }
     $form.Close()
@@ -60,6 +61,6 @@ Say "[en] file: $($full.Trim())"
 Test-Dictation 'en' 'tests/en.wav' 'the meeting is tomorrow at 10 please bring the quarterly report and do not forget your laptop'
 $installed = & $gooya --install fa | Out-String
 Say $installed.Trim()
-Test-Dictation 'fa' 'tests/fa.wav' 'سلام فردا ساعت ده می‌بینمت'
+Test-Dictation 'fa' 'tests/fa.wav' 'سلام فردا ساعت (ده|۱۰) می‌بینمت'
 if ($script:failed) { exit 1 }
 Say 'PASS'
