@@ -59,8 +59,8 @@ function Test-Dictation($language, $recording, $expected) {
 $full = & $gooya --transcribe tests/en.wav en | Out-String
 Say "[en] file: $($full.Trim())"
 Test-Dictation 'en' 'tests/en.wav' 'the meeting is tomorrow at 10 please bring the quarterly report and do not forget your laptop'
-$installed = & $gooya --install fa | Out-String
-Say $installed.Trim()
+$install = Start-Process $gooya -ArgumentList '--install', 'fa' -Wait -PassThru -RedirectStandardError "$env:TEMP\install.log" -RedirectStandardOutput "$env:TEMP\install.out"
+Say "install fa: exit $($install.ExitCode) $(Get-Content "$env:TEMP\install.out", "$env:TEMP\install.log" -ErrorAction SilentlyContinue)"
 Test-Dictation 'fa' 'tests/fa.wav' 'سلام فردا ساعت (ده|۱۰) می‌بینمت'
 if ($script:failed) { exit 1 }
 Say 'PASS'
