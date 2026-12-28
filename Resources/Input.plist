@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <!-- The same keys as Apple's DictationIM.app. The identifier must contain ".inputmethod.". -->
+  <key>CFBundleIdentifier</key><string>com.pmzi.inputmethod.gooya</string>
+  <key>CFBundleName</key><string>Gooya</string>
+  <key>CFBundleExecutable</key><string>GooyaInput</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>LSBackgroundOnly</key><true/>
+  <key>InputMethodConnectionName</key><string>com.pmzi.inputmethod.gooya_Connection</string>
+  <key>InputMethodServerControllerClass</key><string>GooyaInputController</string>
+  <key>InputMethodType</key><string>palette</string>
+  <key>ComponentInvisibleInSystemUI</key><true/>
+  <key>TISInputSourceID</key><string>com.pmzi.inputmethod.gooya</string>
+  <key>TISIntendedLanguage</key><string>en</string>
+</dict></plist>

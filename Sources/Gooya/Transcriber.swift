@@ -76,8 +76,16 @@ actor Transcriber {
 
     // MARK: Language detection
 
+    struct Guess {
+        let language: String
+        /// From 0 to 1: how far it is ahead of the other candidates.
+        let share: Float
+        /// Seconds of speech heard, without silence and noise.
+        let speech: Double
+    }
+
     /// The likeliest of `candidates`, or nil when there is no speech.
-    func detect(_ samples: [Float], candidates: [String]) throws -> String? {
+    func detect(_ samples: [Float], candidates: [String]) throws -> Guess? {
         use += 1
         if detector == nil {
             let model = try Data(contentsOf: Pack.bundled.appendingPathComponent("tinylid.bin"))
@@ -86,9 +94,17 @@ actor Transcriber {
             guard detector != nil else { throw GooyaError("The language detector could not be loaded.") }
             _ = vad.withUnsafeBytes { tinylid_set_vad(detector, $0.bindMemory(to: UInt8.self).baseAddress, vad.count) }
         }
-        var code = [CChar](repeating: 0, count: 64)
-        let found = tinylid_detect(detector, samples, samples.count, candidates.joined(separator: ","), &code, code.count, nil)
-        return found == 1 ? String(cString: code) : nil
+        var voice = [Float](repeating: 0, count: samples.count)
+        let speech = max(0, tinylid_speech(detector, samples, samples.count, &voice))
+        func ask(_ candidates: String) -> (language: String, score: Float)? {
+            var code = [CChar](repeating: 0, count: 64), score: Float = 0
+            guard tinylid_detect(detector, samples, samples.count, candidates, &code, code.count, &score) == 1 else { return nil }
+            return (String(cString: code), score)
+        }
+        guard let best = ask(candidates.joined(separator: ",")) else { return nil }
+        // Scores are low for short speech even when the choice is clear, so compare them with each other.
+        let total = candidates.reduce(Float(0)) { $0 + ($1 == best.language ? best.score : ask($1)?.score ?? 0) }
+        return Guess(language: best.language, share: total > 0 ? best.score / total : 0, speech: Double(speech) / 16_000)
     }
 
     // MARK: Live text

@@ -32,10 +32,14 @@ final class AppModel: ObservableObject {
     @Published var liveLanguage: String?
     /// The shortcut is held, and words go into the text field as they are spoken.
     @Published private(set) var isTyping = false
+    /// The user holds a key, and releasing it finishes.
+    @Published private(set) var isHeld = false
     @Published var installed = Catalog.shared.installedLanguages
     @Published var installing: Set<String> = []
 
     @AppStorage("language") var languageID = "en"
+    /// The languages Auto chooses between, separated by commas. Empty means those the Mac is set to.
+    @AppStorage("autoLanguages") private var autoList = ""
     @AppStorage("removeFillers") var removeFillers = true
     @AppStorage("tone") var tone = Tone.spoken
     @AppStorage("customTone") var customTone = ""
@@ -46,6 +50,10 @@ final class AppModel: ObservableObject {
     /// A device UID, or empty for the system default.
     @AppStorage("microphone") var micID = ""
 
+    @Published private(set) var input = InputMethod.status
+    /// When the input method became usable. Apps opened earlier may need to be reopened.
+    @AppStorage("inputSince") private(set) var inputSince = 0.0
+
     @Published private(set) var notice = Notice(title: "", detail: "")
     /// When the microphone last heard a voice.
     private(set) var lastVoice = Date.distantPast
@@ -53,6 +61,9 @@ final class AppModel: ObservableObject {
 
     var onPhase: (Phase) -> Void = { _ in }
     var onLevel: (Float) -> Void = { _ in }
+    /// New words are available from `takeTyped`.
+    var onWords: () -> Void = {}
+    var onInput: (Bool) -> Void = { _ in }
     /// Dictation could not start because a permission is missing.
     var onBlocked: () -> Void = {}
 
@@ -66,6 +77,21 @@ final class AppModel: ObservableObject {
 
     var languageName: String {
         languageID == Self.auto ? "Auto" : Catalog.shared.language(languageID)?.name ?? "English"
+    }
+
+    var autoLanguages: [String] {
+        let available = installed.map(\.id)
+        let chosen = autoList.split(separator: ",").map(String.init).filter(available.contains)
+        guard chosen.isEmpty else { return chosen }
+        let codes = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
+        let spoken = available.filter { id in codes.contains { id == $0 || id.hasPrefix($0 + "-") } }
+        return spoken.isEmpty ? available : spoken
+    }
+
+    func setAuto(_ id: String, _ isOn: Bool) {
+        let list = autoLanguages.filter { $0 != id } + (isOn ? [id] : [])
+        // At least one must stay.
+        if !list.isEmpty { autoList = list.joined(separator: ",") }
     }
 
     private var words: [String] {
@@ -95,9 +121,31 @@ final class AppModel: ObservableObject {
             micAllowed.toggle()
             if micAllowed { message = nil }
         }
+        // Stop asking once it works, because the list is slow to read.
+        if input != .ready { refreshInput() }
         let found = Microphone.all.map { Mic(id: $0.uniqueID, name: $0.localizedName) }
         if mics != found { mics = found }
         if defaultMic != Microphone.defaultName { defaultMic = Microphone.defaultName }
+    }
+
+    func refreshInput() {
+        var now = InputMethod.status
+        if now == .unselected {
+            InputMethod.select()
+            now = InputMethod.status
+        }
+        guard now != input else { return }
+        input = now
+        if now == .ready { inputSince = Date.now.timeIntervalSince1970 }
+        onInput(now == .ready)
+    }
+
+    func setUpInput() {
+        message = nil
+        Task {
+            do { try await InputMethod.setUp() } catch { message = error.localizedDescription }
+            refreshInput()
+        }
     }
 
     private func startDictation() {
@@ -115,6 +163,7 @@ final class AppModel: ObservableObject {
         chunks = continuation
         noise = 1
         isTyping = false
+        isHeld = false
         typer = nil
         untyped = ""
         message = nil
@@ -128,16 +177,18 @@ final class AppModel: ObservableObject {
     /// Shows words while the user talks. Returns the live transcript.
     private func runLive(_ stream: AsyncStream<[Float]>) async -> LiveWords {
         var waiting: [Float] = []
-        var started = false
+        var started = false, checked = 0
         for await chunk in stream {
             waiting += chunk
             do {
                 if !started {
                     if liveLanguage == nil {
-                        // The detector needs some speech to judge.
-                        guard waiting.count >= 32_000 else { continue }
-                        liveLanguage = try await transcriber.detect(waiting, candidates: installed.map(\.id))
-                        guard liveLanguage != nil else { continue }
+                        // Typed words can't be taken back, so wait until the choice is clear.
+                        guard waiting.count >= checked + 8_000 else { continue }
+                        checked = waiting.count
+                        guard let guess = try await transcriber.detect(waiting, candidates: autoLanguages),
+                              guess.speech >= 3 || guess.speech >= 1.2 && guess.share >= 0.85 else { continue }
+                        liveLanguage = guess.language
                     }
                     try await transcriber.beginLive(liveLanguage!, words: words)
                     started = true
@@ -149,6 +200,7 @@ final class AppModel: ObservableObject {
                 if isTyping {
                     if typer == nil { typer = LiveTyper(language: liveLanguage!, removeFillers: removeFillers) }
                     untyped += typer!.next(words)
+                    onWords()
                 }
             } catch {
                 message = error.localizedDescription
@@ -160,6 +212,7 @@ final class AppModel: ObservableObject {
 
     /// Words become available from `takeTyped` while the user talks. A rewritten tone needs the whole text first.
     func startTyping() {
+        isHeld = true
         if tone == .spoken { isTyping = true }
     }
 
@@ -213,10 +266,13 @@ final class AppModel: ObservableObject {
             }
             do {
                 var language = liveLanguage
-                if language == nil { language = try await transcriber.detect(samples, candidates: installed.map(\.id)) }
+                // The whole recording tells more than its beginning did.
+                if languageID == Self.auto {
+                    language = try await transcriber.detect(samples, candidates: autoLanguages)?.language ?? language
+                }
                 if let language {
                     let full = try await transcriber.transcribe(samples, language: language, words: words)
-                    let raw = Transcriber.best(full: full, live: liveResult)
+                    let raw = Transcriber.best(full: full, live: language == liveLanguage ? liveResult : "")
                     liveText = raw
                     let text = await Cleanup.apply(raw, language: language, options: options)
                     if !text.isEmpty {

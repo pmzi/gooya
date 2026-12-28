@@ -78,8 +78,21 @@ struct HomeView: View {
             Spacer()
             LanguagePicker(model: model)
         }
-        Text("Click into a text field first. Words appear as you speak. Or tap it to start, and again to insert everything at once.")
+        Text(model.tone == .spoken
+            ? "Click into a text field first. Words appear as you speak. Release to finish."
+            : "Click into a text field first. The text appears when you release, because the \(model.tone.rawValue) tone rewrites all of it.")
             .foregroundStyle(.secondary)
+        if model.input != .ready {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Type in every app").font(.headline)
+                Text("Some apps, such as Telegram and WhatsApp, only take text from an input method. Gooya has a hidden one. macOS will warn that it can access what you type; Gooya's only inserts your words and never receives your keys.")
+                    .foregroundStyle(.secondary)
+                Button("Set Up…", action: model.setUpInput).buttonStyle(.borderedProminent)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+        }
         if !model.micAllowed {
             HStack {
                 Text("Gooya needs Microphone access to hear you.")
@@ -157,7 +170,7 @@ struct LanguagesView: View {
             Spacer()
             LanguagePicker(model: model)
         }
-        Text("Everything runs offline once downloaded. Auto picks among the installed languages.")
+        Text("Everything runs offline once downloaded. Auto picks between the languages you check. Fewer languages make it more reliable.")
             .foregroundStyle(.secondary)
         TextField("Search languages", text: $search).textFieldStyle(.roundedBorder)
         LazyVStack(spacing: 0) {
@@ -165,6 +178,10 @@ struct LanguagesView: View {
                 HStack {
                     Text(row.language.name)
                     Spacer()
+                    if row.pack.isInstalled {
+                        Toggle("Auto", isOn: Binding { model.autoLanguages.contains(row.language.id) } set: { model.setAuto(row.language.id, $0) })
+                            .toggleStyle(.checkbox)
+                    }
                     action(row.pack).tint(.primary)
                 }
                 .frame(height: 34)
@@ -233,7 +250,7 @@ struct ShortcutsView: View {
 
     var body: some View {
         Title("Shortcuts")
-        Text("Hold a key and words appear as you speak. Or tap it to start, and again to insert everything at once; Escape cancels. Tapping is more accurate.")
+        Text("Hold a key while you talk, and release it to finish. Escape cancels.")
             .foregroundStyle(.secondary)
         Divider()
         Toggle("Use a single key", isOn: $model.singleKey).toggleStyle(.switch)
@@ -282,7 +299,7 @@ struct LiveView: View {
                 if model.phase == .notice {
                     Text(model.notice.detail)
                 } else {
-                    Text(model.isTyping ? "Release to finish" : "Tap \(model.keyName) to insert")
+                    Text(model.isHeld ? "Release to finish" : "Press Stop in Gooya to finish")
                     Spacer()
                     if !model.isTyping { Text("esc to cancel") }
                 }

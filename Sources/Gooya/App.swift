@@ -1,11 +1,13 @@
 import AVFoundation
+import Carbon
 import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = AppModel()
     private lazy var service = DictationService(model: model)
-    private lazy var escape = EscapeKey { [weak self] in self?.model.cancel() }
+    private lazy var dictation = Dictation(model: model)
+    private lazy var escape = HotKey(kVK_Escape) { [weak self] in self?.model.cancel() }
     private let stopItem = NSMenuItem(title: "Stop and Copy Text", action: #selector(stop), keyEquivalent: "")
     private var statusItem: NSStatusItem!
     private let terminated = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
@@ -48,6 +50,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.servicesProvider = service
         NSUpdateDynamicServices()
         model.applySingleKey()
+        model.onInput = { [weak self] ready in self?.dictation.isEnabled = ready }
+        dictation.isEnabled = model.input == .ready
+        Task {
+            do { try await InputMethod.update() } catch { model.message = error.localizedDescription }
+            model.refreshInput()
+        }
         // Keyboards that reconnect after sleep may have lost the remap.
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) {
             [weak self] _ in MainActor.assumeIsolated { self?.model.applySingleKey() }

@@ -16,7 +16,8 @@ func runCommand(_ arguments: [String]) async throws {
         let transcriber = Transcriber()
         var language = arguments[2]
         if language == "auto" {
-            language = try await transcriber.detect(samples, candidates: Catalog.shared.installedLanguages.map(\.id)) ?? "en"
+            let candidates = ProcessInfo.processInfo.environment["GOOYA_AUTO"]?.components(separatedBy: ",") ?? Catalog.shared.installedLanguages.map(\.id)
+            language = try await transcriber.detect(samples, candidates: candidates)?.language ?? "en"
         }
         try await transcriber.beginLive(language, words: custom)
         var typer = LiveTyper(language: language, removeFillers: true)

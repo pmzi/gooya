@@ -5,7 +5,7 @@ import Carbon
 /// and inserts the answer itself, so Gooya needs no permission to control other apps.
 ///
 /// Hold the shortcut and words go in as they are spoken: the key repeats, each repeat is a new request, and
-/// each request takes the words that are ready. Or tap it to start, and again to insert everything at once.
+/// each request takes the words that are ready.
 @MainActor
 final class DictationService: NSObject {
     static let shortcut = "⌥⌘Space"
@@ -16,8 +16,6 @@ final class DictationService: NSObject {
     private var lastRequest = Date.distantPast
     /// Key repeats that the app had queued still arrive after the key is released.
     private var ignoreUntil = Date.distantPast
-    /// The last words, when the key was released before the app asked for them.
-    private var leftover: (text: String, until: Date)?
     private var singleKeyDownSince: Date?
 
     init(model: AppModel) {
@@ -44,24 +42,17 @@ final class DictationService: NSObject {
     }
 
     private func answer() -> String? {
-        if let leftover {
-            self.leftover = nil
-            if Date.now < leftover.until {
-                wait(upTo: 1) { !SingleKey.isDown && !Self.isModifierDown }
-                ignoreUntil = .now + 0.3
-                return leftover.text
-            }
-        }
         switch model.phase {
         case .working: return nil
-        case .listening: if !isHeld { return finish() }
+        case .listening: if !isHeld { return nil }
         case .ready, .notice:
             model.begin()
             guard model.phase == .listening else { return nil }
             usesSingleKey = SingleKey.isDown
             wait(upTo: 0.5) { !self.isKeyDown }
             if !isKeyDown {
-                // A tap: answer with nothing, so the app is usable while the user talks.
+                // An accidental tap.
+                model.cancel()
                 ignoreUntil = .now + 0.3
                 return nil
             }
@@ -92,19 +83,14 @@ final class DictationService: NSObject {
     }
 
     private func checkKeys() {
-        guard !isAnswering else { return }
+        // The input method handles the keys once it is set up.
+        guard !isAnswering, model.input != .ready else { return }
         if isHeld {
             guard model.phase == .listening else { return isHeld = false }
             guard !isKeyDown, Date.now.timeIntervalSince(lastRequest) > 0.4 else { return }
             isHeld = false
-            model.finish { [weak self] text in
-                guard let self, let text else { return }
-                self.leftover = (text, .now + 15)
-                // The model goes back to ready after this returns.
-                DispatchQueue.main.async {
-                    self.model.show(Notice(title: "Almost done", detail: "Tap \(self.model.keyName) to insert the last words"), seconds: 6)
-                }
-            }
+            // Nothing asks for the last words any more, so they are copied.
+            model.finish()
         } else if model.phase == .ready, SingleKey.isDown {
             let since = singleKeyDownSince ?? .now
             singleKeyDownSince = since
@@ -128,37 +114,6 @@ final class DictationService: NSObject {
         let end = Date.now.addingTimeInterval(seconds)
         while !condition(), Date.now < end {
             RunLoop.current.run(mode: .default, before: Date.now.addingTimeInterval(0.02))
-        }
-    }
-}
-
-/// Escape cancels a dictation. A hot key needs no permission, and it is registered only while recording.
-@MainActor
-final class EscapeKey {
-    private var hotKey: EventHotKeyRef?
-    private var handler: EventHandlerRef?
-    private let action: () -> Void
-
-    init(action: @escaping () -> Void) {
-        self.action = action
-        var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, context in
-            let key = Unmanaged<EscapeKey>.fromOpaque(context!).takeUnretainedValue()
-            MainActor.assumeIsolated { key.action() }
-            return noErr
-        }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
-    }
-
-    var isEnabled = false {
-        didSet {
-            guard isEnabled != oldValue else { return }
-            if isEnabled {
-                RegisterEventHotKey(UInt32(kVK_Escape), 0, EventHotKeyID(signature: 0x474F_4F59, id: 1),
-                                    GetApplicationEventTarget(), 0, &hotKey)
-            } else if let hotKey {
-                UnregisterEventHotKey(hotKey)
-                self.hotKey = nil
-            }
         }
     }
 }

@@ -8,9 +8,15 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/models"
 cp "$(swift build -c release --show-bin-path)/Gooya" "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
+INPUT="$APP/Contents/Library/Input Methods/GooyaInput.app"
+mkdir -p "$INPUT/Contents/MacOS"
+cp "$(swift build -c release --show-bin-path)/GooyaInput" "$INPUT/Contents/MacOS/"
+cp Resources/Input.plist "$INPUT/Contents/Info.plist"
 cp vendor/models/* "$APP/Contents/Resources/models/"
 cp Resources/catalog.json Resources/menubar.svg Resources/AppIcon.icns "$APP/Contents/Resources/"
-# A stable identity keeps the Accessibility and Microphone grants across rebuilds.
+# A stable identity keeps the Microphone grant across rebuilds. The app and its input method only talk to
+# each other when the same team signed both, with the hardened runtime.
 IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
-codesign --force --sign "${IDENTITY:--}" "$APP"
+codesign --force --options runtime --sign "${IDENTITY:--}" "$INPUT"
+codesign --force --options runtime --entitlements Resources/Gooya.entitlements --sign "${IDENTITY:--}" "$APP"
 echo "Built $APP"

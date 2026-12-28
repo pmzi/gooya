@@ -6,9 +6,11 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .systemLibrary(name: "CTinyASR"),
+        .target(name: "InputLink"),
+        .executableTarget(name: "GooyaInput", dependencies: ["InputLink"]),
         .executableTarget(
             name: "Gooya",
-            dependencies: ["CTinyASR"],
+            dependencies: ["CTinyASR", "InputLink"],
             linkerSettings: [.unsafeFlags(["-Lvendor/lib", "-ltinyasr"])]
         ),
     ]

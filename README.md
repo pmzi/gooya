@@ -12,15 +12,21 @@ Needs Xcode and Rust, on Apple Silicon.
 open build/Gooya.app
 ```
 
-Gooya needs Microphone access only. Click into a text field and hold **Right ⌘** (or Right ⌥, Right ⌃, Caps Lock; see the Shortcuts page) or **⌥⌘Space** while you talk. Tap instead to start, and again to insert everything at once; Escape cancels.
+Click into a text field, hold **Right ⌘** (or Right ⌥, Right ⌃, Caps Lock; see the Shortcuts page) or **⌥⌘Space**, and talk. Release to finish; Escape cancels.
+
+Gooya needs Microphone access, and your consent to its input method: click **Set Up…** on Home, then **Allow**. Apps that were open before may need to be reopened once.
 
 ## How text gets in
 
-`Dictate with Gooya` is a macOS Service. The app you type in handles the shortcut, asks Gooya for text and inserts the answer itself, so Gooya needs no permission to control other apps and does not touch the clipboard. While the shortcut is held, the key repeats and each repeat asks again, which is how words go in live.
+Gooya installs a hidden palette input method in `~/Library/Input Methods`, the same kind Apple's Dictation uses. It stays selected next to your keyboard layout and inserts text into the focused field of any app, without the clipboard and without System & App Protection Override. macOS warns that an input method can access what you type. This one never receives keys; it only checks the cursor position and text length to see whether words arrived. The app and the input method check each other's code signature, so building without a signing identity leaves only the fallback below.
 
-A Service shortcut can't be a modifier alone, so Gooya remaps the single key to F18 while it is open, and restores it when it quits. If Gooya crashes, reopen and quit it, or restart the Mac, to restore the key.
+Until the input method is set up, Gooya falls back to a macOS Service, which does not work in every app (Telegram and WhatsApp have none).
 
-An app that was already open when Gooya was first installed needs to be reopened once to see the shortcuts.
+A single modifier can't be a hot key, so Gooya remaps the talk key to F18 while it is open, and restores it when it quits. If Gooya crashes, reopen and quit it, or restart the Mac, to restore the key.
+
+To uninstall, quit Gooya and delete `~/Library/Input Methods/GooyaInput.app`.
+
+The input method idea and several findings come from [nimbo](https://github.com/vladkens/nimbo) (MIT).
 
 ## Features
 
