@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<title>Goya: Quote at the cursor</title>
+<title>Gooya: Quote at the cursor</title>
 <path fill="#141416" d="M360 100H664C850 100 924 174 924 360V664C924 850 850 924 664 924H360C174 924 100 850 100 664V360C100 174 174 100 360 100Z"/>
 <g transform="translate(22 5)"><path fill="#FF4757" d="M218 582C218 470 270 382 368 342L390 388C338 414 308 448 302 490C352 490 392 530 392 582C392 632 353 672 305 672C254 672 218 634 218 582ZM440 582C440 470 492 382 590 342L612 388C560 414 530 448 524 490C574 490 614 530 614 582C614 632 575 672 527 672C476 672 440 634 440 582Z"/>
 <path fill="none" stroke="#F4F4F5" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" d="M740 342V672"/></g>

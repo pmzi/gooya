@@ -36,18 +36,20 @@ final class Recorder {
     private var samples: [Float] = []
     private let lock = NSLock()
 
-    func start(onLevel: @escaping (Float) -> Void) throws {
+    /// `onChunk` gets 16 kHz samples on the audio thread.
+    func start(onChunk: @escaping ([Float]) -> Void, onLevel: @escaping (Float) -> Void) throws {
         let engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, let resampler = Resampler(from: format) else {
-            throw TranscriptionError("No microphone input available.")
+            throw GooyaError("No microphone input available.")
         }
         lock.withLock { samples.removeAll() }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             let chunk = resampler.convert(buffer)
             guard let self, !chunk.isEmpty else { return }
             self.lock.withLock { self.samples += chunk }
+            onChunk(chunk)
             let rms = (chunk.reduce(0) { $0 + $1 * $1 } / Float(chunk.count)).squareRoot()
             DispatchQueue.main.async { onLevel(min(1, rms * 8)) }
         }

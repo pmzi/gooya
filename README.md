@@ -1,4 +1,4 @@
-# Goya
+# Gooya
 
 Tiny native macOS dictation app. Hold fn, talk, release: the text lands where your cursor is. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
 
@@ -8,22 +8,31 @@ Needs Xcode and Rust, on Apple Silicon.
 
 ```sh
 ./scripts/setup.sh   # once: builds TinyASR, unpacks models
-./scripts/build.sh   # builds build/Goya.app
-open build/Goya.app
+./scripts/build.sh   # builds build/Gooya.app
+open build/Gooya.app
 ```
 
-Goya asks for Microphone and Accessibility access. In System Settings › Keyboard, set "Press 🌐 key to" to "Do Nothing".
+Gooya asks for Microphone and Accessibility access. In System Settings › Keyboard, set "Press 🌐 key to" to "Do Nothing".
+
+## Features
+
+- 92 languages and variants, offline. English, Spanish, Italian and Portuguese are built in; the rest download on demand (30 to 40 MB per pack, checked by SHA-256).
+- Auto detects which installed language you speak.
+- Live text under the menu bar icon while you talk.
+- Filler removal, preset tones and a custom tone, with Apple's on-device model.
+- Custom words for names and jargon.
+- Talk key: fn, Right ⌥, Right ⌘ or Right ⌃. Hold, or tap to start and stop. Escape cancels.
 
 ## Test without the UI
 
 ```sh
-G=build/Goya.app/Contents/MacOS/Goya
-$G --transcribe speech.wav en
+G=build/Gooya.app/Contents/MacOS/Gooya
+$G --install fa
+$G --transcribe speech.wav auto Kubernetes Terraform
 $G --clean "um, can we, uh, meet Friday?" en Official
 ```
 
 ## Limits
 
-- Languages: English, Spanish, Italian, Portuguese, Persian. TinyASR has more packs.
-- Apple's model does not support Persian, so Persian is inserted as spoken.
-- TinyASR is GPL-3.0. Settle Goya's license before distributing it.
+- Cleanup works only in the languages Apple's model supports. Persian is not one of them, so it is inserted as spoken.
+- TinyASR is GPL-3.0. Settle Gooya's license before distributing it.

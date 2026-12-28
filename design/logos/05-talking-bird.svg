@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<title>Goya: The eloquent bird</title>
+<title>Gooya: The eloquent bird</title>
 <path fill="#141416" d="M360 100H664C850 100 924 174 924 360V664C924 850 850 924 664 924H360C174 924 100 850 100 664V360C100 174 174 100 360 100Z"/>
 <path fill="#FF4757" d="M250 796V470C250 326 364 224 500 224C610 224 696 294 724 396L544 504L684 632C650 724 586 780 500 796Z"/>
 <circle cx="482" cy="398" r="38" fill="#141416"/>

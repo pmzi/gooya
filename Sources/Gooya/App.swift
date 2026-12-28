@@ -4,19 +4,32 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = AppModel()
-    private let fnKey = FnKey()
+    private let keys = KeyWatcher()
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
+    private var livePanel: NSPanel!
     private var levels = [Float](repeating: 0, count: 14)
+
+    private let icon: NSImage? = {
+        let image = Bundle.main.image(forResource: "menubar.svg")
+        image?.size = NSSize(width: 18, height: 18)
+        image?.isTemplate = true
+        image?.accessibilityDescription = "Gooya"
+        return image
+    }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open Goya", action: #selector(open), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Open Gooya", action: #selector(open), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Goya", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Gooya", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
-        model.onPhase = { [weak self] phase, level in self?.draw(phase, level) }
+        livePanel = makeLivePanel()
+        model.onPhase = { [weak self] phase, level in
+            self?.draw(phase, level)
+            self?.showLivePanel(phase != .ready)
+        }
         draw(.ready, 0)
         startKey()
         // The global monitor only works once Accessibility is granted, so restart it when that happens.
@@ -35,15 +48,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startKey() {
-        fnKey.start { [weak self] down in
-            MainActor.assumeIsolated { down ? self?.model.press() : self?.model.release() }
-        }
+        let model = model
+        keys.start(
+            key: { MainActor.assumeIsolated { model.talkKey } },
+            onTalk: { down in MainActor.assumeIsolated { model.talkKeyChanged(down: down) } },
+            onKeyDown: { code in MainActor.assumeIsolated { model.keyPressed(code) } })
+    }
+
+    /// A panel that never takes focus, so the text still goes to the app the user is typing in.
+    private func makeLivePanel() -> NSPanel {
+        let host = NSHostingController(rootView: LiveView(model: model))
+        host.sizingOptions = .preferredContentSize
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.contentViewController = host
+        panel.level = .statusBar
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.ignoresMouseEvents = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        return panel
+    }
+
+    private func showLivePanel(_ visible: Bool) {
+        guard visible else { return livePanel.orderOut(nil) }
+        guard let bar = statusItem.button?.window, let screen = bar.screen ?? NSScreen.main else { return }
+        let x = min(max(bar.frame.midX - 170, screen.frame.minX + 8), screen.frame.maxX - 348)
+        livePanel.setFrameTopLeftPoint(NSPoint(x: x, y: bar.frame.minY - 6))
+        livePanel.orderFrontRegardless()
     }
 
     @objc private func open() {
         if window == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: RootView(model: model)))
-            window.title = "Goya"
+            window.title = "Gooya"
             window.styleMask.insert(.fullSizeContentView)
             window.setContentSize(NSSize(width: 860, height: 580))
             window.isReleasedWhenClosed = false
@@ -58,8 +95,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
         guard phase == .listening else {
             levels = levels.map { _ in 0 }
-            let name = phase == .working ? "ellipsis" : "waveform"
-            button.image = NSImage(systemSymbolName: name, accessibilityDescription: "Goya")
+            button.image = phase == .working
+                ? NSImage(systemSymbolName: "ellipsis", accessibilityDescription: "Gooya is writing") : icon
             return
         }
         levels = Array(levels.dropFirst()) + [level]

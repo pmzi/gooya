@@ -1,24 +1,50 @@
 import AppKit
 import ApplicationServices
 
-/// Push-to-talk on the fn key. Watching keys in other apps needs Accessibility permission.
-final class FnKey {
+enum TalkKey: String, CaseIterable, Identifiable {
+    case fn = "fn", rightOption = "Right ⌥", rightCommand = "Right ⌘", rightControl = "Right ⌃"
+    var id: String { rawValue }
+
+    var keyCode: UInt16 {
+        switch self {
+        case .fn: 63
+        case .rightOption: 61
+        case .rightCommand: 54
+        case .rightControl: 62
+        }
+    }
+
+    var flag: NSEvent.ModifierFlags {
+        switch self {
+        case .fn: .function
+        case .rightOption: .option
+        case .rightCommand: .command
+        case .rightControl: .control
+        }
+    }
+}
+
+/// Watches the talk key and ordinary key presses in every app. Needs Accessibility permission.
+final class KeyWatcher {
     private var monitors: [Any] = []
     private var isDown = false
-    private static let keyCode: UInt16 = 63
 
-    func start(onChange: @escaping (Bool) -> Void) {
+    func start(key: @escaping () -> TalkKey, onTalk: @escaping (Bool) -> Void, onKeyDown: @escaping (UInt16) -> Void) {
         stop()
         let handle: (NSEvent) -> Void = { [weak self] event in
-            guard let self, event.keyCode == Self.keyCode else { return }
-            let down = event.modifierFlags.contains(.function)
+            guard let self else { return }
+            if event.type == .keyDown { return onKeyDown(event.keyCode) }
+            let key = key()
+            guard event.keyCode == key.keyCode else { return }
+            let down = event.modifierFlags.contains(key.flag)
             guard down != self.isDown else { return }
             self.isDown = down
-            onChange(down)
+            onTalk(down)
         }
+        let mask: NSEvent.EventTypeMask = [.flagsChanged, .keyDown]
         monitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: handle) as Any,
-            NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { handle($0); return $0 } as Any,
+            NSEvent.addGlobalMonitorForEvents(matching: mask, handler: handle) as Any,
+            NSEvent.addLocalMonitorForEvents(matching: mask) { handle($0); return $0 } as Any,
         ]
     }
 
@@ -41,7 +67,8 @@ enum Accessibility {
 enum Inserter {
     static func insert(_ text: String) {
         let pasteboard = NSPasteboard.general
-        guard Accessibility.isTrusted else {
+        // With no permission to paste, or with Gooya itself in front, leave the text on the clipboard.
+        guard Accessibility.isTrusted, !NSApp.isActive else {
             pasteboard.clearContents()
             pasteboard.setString(text, forType: .string)
             return

@@ -4,4 +4,4 @@ build/
 *.tzf
 *.onnx
 .DS_Store
-Sources/CTinyASR/tinyasr.h
+Sources/CTinyASR/*.h

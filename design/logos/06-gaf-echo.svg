@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<title>Goya: Two strokes</title>
+<title>Gooya: Two strokes</title>
 <path fill="#141416" d="M360 100H664C850 100 924 174 924 360V664C924 850 850 924 664 924H360C174 924 100 850 100 664V360C100 174 174 100 360 100Z"/>
 <g transform="translate(9 36)"><path fill="none" stroke="#F4F4F5" stroke-width="80" stroke-linecap="round" stroke-linejoin="round" d="M640 500V636C640 724 596 752 508 752H412C320 752 264 712 264 624V560"/>
 <path fill="none" stroke="#FF4757" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" d="M566 390L746 286M566 276L746 172" transform="translate(6 18)"/></g>
