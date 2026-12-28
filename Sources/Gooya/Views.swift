@@ -74,29 +74,12 @@ struct HomeView: View {
 
     var body: some View {
         HStack {
-            Title(model.usesSingleKey ? "\(model.tapToTalk ? "Tap" : "Hold") \(model.talkKey.rawValue) and talk." : "Hold \(DictationService.shortcut) and talk.")
+            Title("Hold \(model.keyName) and talk.")
             Spacer()
             LanguagePicker(model: model)
         }
-        Text(model.usesSingleKey
-            ? "Click into a text field first. Words appear as you speak. \(model.tapToTalk ? "Tap again" : "Release") to finish."
-            : "Click into a text field first. Words appear as you speak. Or tap it to start, and again to insert everything at once.")
+        Text("Click into a text field first. Words appear as you speak. Or tap it to start, and again to insert everything at once.")
             .foregroundStyle(.secondary)
-        if model.singleKey, !model.trusted {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("\(model.talkKey.rawValue) doesn't work yet").font(.headline)
-                Text("macOS hides single keys from apps until you add them to \(Accessibility.settingName). This gives Gooya broad access to your Mac. Gooya uses it only to see your talk key and to type.")
-                    .foregroundStyle(.secondary)
-                Text(Accessibility.steps)
-                HStack {
-                    Button("Open Settings", action: Accessibility.request).buttonStyle(.borderedProminent)
-                    Button("Use only \(DictationService.shortcut)") { model.singleKey = false }.tint(.primary)
-                }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
-        }
         if !model.micAllowed {
             HStack {
                 Text("Gooya needs Microphone access to hear you.")
@@ -151,7 +134,7 @@ struct HomeView: View {
         case .ready: model.micAllowed ? "Ready to listen" : "Permission needed"
         case .listening: "Listening…"
         case .working: "Transcribing…"
-        case .copied: "Copied. Press ⌘V to paste."
+        case .notice: model.notice.title
         }
     }
 }
@@ -250,40 +233,28 @@ struct ShortcutsView: View {
 
     var body: some View {
         Title("Shortcuts")
-        Text("\(DictationService.shortcut) dictates into the text field you are in.").font(.headline)
-        Text("Hold it and words appear as you speak. Or tap it to start, and again to insert everything at once; Escape cancels. Tapping is more accurate, and only tapping can rewrite the tone. Needs no extra permission.")
+        Text("Hold a key and words appear as you speak. Or tap it to start, and again to insert everything at once; Escape cancels. Tapping is more accurate.")
             .foregroundStyle(.secondary)
+        Divider()
+        Toggle("Use a single key", isOn: $model.singleKey).toggleStyle(.switch)
+        if model.singleKey {
+            Picker("Talk key", selection: $model.talkKey) {
+                ForEach(TalkKey.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .fixedSize()
+            .tint(.primary)
+            Text("\(model.talkKey.rawValue) stops doing its normal job while Gooya is open. Apps that were open when you first installed Gooya need to be reopened once.")
+                .foregroundStyle(.secondary)
+        }
+        Divider()
+        Text("\(DictationService.shortcut) always works too.").font(.headline)
         Button("Change shortcut…") {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts")!)
         }
+        .tint(.primary)
         Text("It is under Keyboard Shortcuts › Services › Text › Dictate with Gooya.").foregroundStyle(.secondary)
-        Divider()
-        Toggle("Use a single key", isOn: $model.singleKey).toggleStyle(.switch)
-        Text("Watching a single key in every app needs a broad permission: macOS would let Gooya control your whole Mac.")
-            .foregroundStyle(.secondary)
-        if model.singleKey { singleKey }
-    }
-
-    @ViewBuilder private var singleKey: some View {
-        if !model.trusted {
-            HStack(alignment: .top) {
-                Text(Accessibility.steps)
-                Spacer()
-                Button("Open Settings", action: Accessibility.request).buttonStyle(.borderedProminent)
-            }
-        }
-        Picker("Talk key", selection: $model.talkKey) {
-            ForEach(TalkKey.allCases) { Text($0.rawValue).tag($0) }
-        }
-        .fixedSize()
-        Picker("Mode", selection: $model.tapToTalk) {
-            Text("Hold to talk").tag(false)
-            Text("Tap to start and stop").tag(true)
-        }
-        .pickerStyle(.radioGroup)
-        if model.talkKey == .fn {
-            Text("In System Settings › Keyboard, set “Press 🌐 key to” to “Do Nothing”.").foregroundStyle(.secondary)
-        }
+            .onChange(of: model.singleKey) { model.applySingleKey() }
+            .onChange(of: model.talkKey) { model.applySingleKey() }
     }
 }
 
@@ -294,7 +265,7 @@ struct LiveView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(model.phase == .working ? "Writing" : model.phase == .copied ? "Copied" : "Listening").foregroundStyle(Color.gooyaRed).fontWeight(.semibold)
+                Text(model.phase == .working ? "Writing" : model.phase == .notice ? model.notice.title : "Listening").foregroundStyle(Color.gooyaRed).fontWeight(.semibold)
                 Spacer()
                 Text([model.liveLanguage.flatMap { Catalog.shared.language($0)?.name } ?? "Auto", model.micName]
                     .compactMap { $0 }.joined(separator: " · "))
@@ -308,12 +279,10 @@ struct LiveView: View {
                 // A fixed height, so the panel does not resize as words arrive.
                 .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52, alignment: .topLeading)
             HStack {
-                if model.phase == .copied {
-                    Text("Press ⌘V to paste")
+                if model.phase == .notice {
+                    Text(model.notice.detail)
                 } else {
-                    Text(model.usesSingleKey
-                        ? "\(model.tapToTalk ? "Tap" : "Release") \(model.talkKey.rawValue) to finish"
-                        : model.isTyping ? "Release to finish" : "\(DictationService.shortcut) to insert")
+                    Text(model.isTyping ? "Release to finish" : "Tap \(model.keyName) to insert")
                     Spacer()
                     if !model.isTyping { Text("esc to cancel") }
                 }

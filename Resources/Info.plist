@@ -19,5 +19,13 @@
     <key>NSReturnTypes</key><array><string>NSStringPboardType</string><string>public.utf8-plain-text</string></array>
     <key>NSTimeout</key><string>120000</string>
     <key>NSRequiredContext</key><dict/>
+  </dict><dict>
+    <!-- SingleKey.swift gives this one its shortcut. -->
+    <key>NSMessage</key><string>dictate</string>
+    <key>NSPortName</key><string>Gooya</string>
+    <key>NSMenuItem</key><dict><key>default</key><string>Dictate with Gooya (single key)</string></dict>
+    <key>NSReturnTypes</key><array><string>NSStringPboardType</string><string>public.utf8-plain-text</string></array>
+    <key>NSTimeout</key><string>120000</string>
+    <key>NSRequiredContext</key><dict/>
   </dict></array>
 </dict></plist>

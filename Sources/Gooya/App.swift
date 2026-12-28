@@ -4,11 +4,11 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = AppModel()
-    private let keys = KeyWatcher()
     private lazy var service = DictationService(model: model)
     private lazy var escape = EscapeKey { [weak self] in self?.model.cancel() }
     private let stopItem = NSMenuItem(title: "Stop and Copy Text", action: #selector(stop), keyEquivalent: "")
     private var statusItem: NSStatusItem!
+    private let terminated = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
     private var window: NSWindow?
     private var livePanel: NSPanel!
     private var levels = [Float](repeating: 0, count: 14)
@@ -41,23 +41,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.onBlocked = { [weak self] in self?.open() }
         draw(.ready, 0)
-        startKey()
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                let wasTrusted = self.model.trusted
-                self.model.refreshSystemState()
-                // The global monitor only works once Accessibility is granted, so restart it when that happens.
-                if !wasTrusted, self.model.trusted { self.startKey() }
-            }
+            MainActor.assumeIsolated { self?.model.refreshSystemState() }
         }
         NSApp.mainMenu = makeMainMenu()
         NSApp.servicesProvider = service
         NSUpdateDynamicServices()
+        model.applySingleKey()
+        // Keyboards that reconnect after sleep may have lost the remap.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) {
+            [weak self] _ in MainActor.assumeIsolated { self?.model.applySingleKey() }
+        }
+        // Quit normally when killed, so the key gets its own job back.
+        signal(SIGTERM, SIG_IGN)
+        terminated.setEventHandler { NSApp.terminate(nil) }
+        terminated.resume()
         model.refreshSystemState()
         AVCaptureDevice.requestAccess(for: .audio) { _ in }
         open()
     }
+
+    func applicationWillTerminate(_ notification: Notification) { SingleKey.use(nil) }
 
     /// Clicking the Dock icon brings the window back.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -82,14 +86,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let main = NSMenu()
         for menu in [app, edit, window] { main.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu }
         return main
-    }
-
-    private func startKey() {
-        let model = model
-        keys.start(
-            key: { MainActor.assumeIsolated { model.talkKey } },
-            onTalk: { down in MainActor.assumeIsolated { model.talkKeyChanged(down: down) } },
-            onKeyDown: { code in MainActor.assumeIsolated { model.keyPressed(code) } })
     }
 
     /// A panel that never takes focus, so the text still goes to the app the user is typing in.

@@ -11,15 +11,26 @@ final class DictationService: NSObject {
     static let shortcut = "⌥⌘Space"
     private let model: AppModel
     private var isHeld = false
+    private var usesSingleKey = false
     private var isAnswering = false
     private var lastRequest = Date.distantPast
     /// Key repeats that the app had queued still arrive after the key is released.
     private var ignoreUntil = Date.distantPast
+    /// The last words, when the key was released before the app asked for them.
+    private var leftover: (text: String, until: Date)?
+    private var singleKeyDownSince: Date?
 
-    init(model: AppModel) { self.model = model }
+    init(model: AppModel) {
+        self.model = model
+        super.init()
+        Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkKeys() }
+        }
+    }
 
     /// AppKit builds this selector from NSMessage in Info.plist. The calling app is blocked until it returns.
     @objc func dictate(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        lastRequest = .now
         guard !isAnswering, Date.now > ignoreUntil else { return }
         isAnswering = true
         defer {
@@ -33,25 +44,40 @@ final class DictationService: NSObject {
     }
 
     private func answer() -> String? {
+        if let leftover {
+            self.leftover = nil
+            if Date.now < leftover.until {
+                wait(upTo: 1) { !SingleKey.isDown && !Self.isModifierDown }
+                ignoreUntil = .now + 0.3
+                return leftover.text
+            }
+        }
         switch model.phase {
         case .working: return nil
         case .listening: if !isHeld { return finish() }
-        case .ready, .copied:
+        case .ready, .notice:
             model.begin()
             guard model.phase == .listening else { return nil }
-            wait(upTo: 0.5) { !Self.isModifierDown }
-            if !Self.isModifierDown {
+            usesSingleKey = SingleKey.isDown
+            wait(upTo: 0.5) { !self.isKeyDown }
+            if !isKeyDown {
                 // A tap: answer with nothing, so the app is usable while the user talks.
                 ignoreUntil = .now + 0.3
                 return nil
             }
             isHeld = true
             model.startTyping()
-            watchForRelease()
         }
-        wait(upTo: 100) { !Self.isModifierDown || self.model.hasTyped || self.model.phase != .listening }
+        wait(upTo: 100) { !self.isKeyDown || self.model.phase != .listening || self.canHandOver }
         guard model.phase == .listening else { return nil }
-        return Self.isModifierDown ? model.takeTyped() : finish()
+        return isKeyDown ? model.takeTyped() : finish()
+    }
+
+    /// After each answer it takes the app a moment to ask again, and a release in that moment goes unanswered.
+    /// People stop talking before they let go, so hand words over while they talk or once they clearly paused.
+    private var canHandOver: Bool {
+        let silence = Date.now.timeIntervalSince(model.lastVoice)
+        return model.hasTyped && (silence < 0.2 || silence > 1.5)
     }
 
     private func finish() -> String? {
@@ -65,23 +91,33 @@ final class DictationService: NSObject {
         return text
     }
 
-    /// If the key is released between two requests and no other one comes, nothing can be inserted any more.
-    private func watchForRelease() {
-        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                guard let self, self.isHeld, self.model.phase == .listening else {
-                    self?.isHeld = false
-                    return timer.invalidate()
+    private func checkKeys() {
+        guard !isAnswering else { return }
+        if isHeld {
+            guard model.phase == .listening else { return isHeld = false }
+            guard !isKeyDown, Date.now.timeIntervalSince(lastRequest) > 0.4 else { return }
+            isHeld = false
+            model.finish { [weak self] text in
+                guard let self, let text else { return }
+                self.leftover = (text, .now + 15)
+                // The model goes back to ready after this returns.
+                DispatchQueue.main.async {
+                    self.model.show(Notice(title: "Almost done", detail: "Tap \(self.model.keyName) to insert the last words"), seconds: 6)
                 }
-                guard !self.isAnswering, !Self.isModifierDown, Date.now.timeIntervalSince(self.lastRequest) > 0.6 else { return }
-                self.isHeld = false
-                self.model.finish()
-                timer.invalidate()
             }
+        } else if model.phase == .ready, SingleKey.isDown {
+            let since = singleKeyDownSince ?? .now
+            singleKeyDownSince = since
+            guard Date.now.timeIntervalSince(since) > 0.4, lastRequest < since - 0.3 else { return }
+            model.show(Notice(title: "No text field", detail: "Click into one first. If you did, quit and reopen that app once."), seconds: 4)
+        } else if !SingleKey.isDown {
+            singleKeyDownSince = nil
         }
     }
 
-    /// macOS reports the state of modifier keys to every app, but not that of other keys.
+    private var isKeyDown: Bool { usesSingleKey ? SingleKey.isDown : Self.isModifierDown }
+
+    /// macOS reports modifiers and function keys to every app, but hides Space and letters.
     private static var isModifierDown: Bool {
         !CGEventSource.flagsState(.combinedSessionState)
             .intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty

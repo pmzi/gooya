@@ -12,16 +12,15 @@ Needs Xcode and Rust, on Apple Silicon.
 open build/Gooya.app
 ```
 
-Click into a text field and talk while holding a key:
-
-- **Right ⌘** (default; fn, Right ⌥ or Right ⌃ on the Shortcuts page) needs Microphone access and System & App Protection Override (macOS 27.3 or later) or Accessibility (earlier). Home shows the steps.
-- **⌥⌘Space** needs Microphone access only. Tap it instead to insert everything at once.
+Gooya needs Microphone access only. Click into a text field and hold **Right ⌘** (or Right ⌥, Right ⌃, Caps Lock; see the Shortcuts page) or **⌥⌘Space** while you talk. Tap instead to start, and again to insert everything at once; Escape cancels.
 
 ## How text gets in
 
-`Dictate with Gooya` is a macOS Service. The app you type in handles the shortcut, asks Gooya for text and inserts the answer itself, so Gooya needs no permission to control other apps and does not touch the clipboard. While the shortcut is held, the key repeats and each repeat asks again, which is how words go in live. An app that was already open when Gooya was first installed may need a restart to see the shortcut.
+`Dictate with Gooya` is a macOS Service. The app you type in handles the shortcut, asks Gooya for text and inserts the answer itself, so Gooya needs no permission to control other apps and does not touch the clipboard. While the shortcut is held, the key repeats and each repeat asks again, which is how words go in live.
 
-With a single key, Gooya types the words itself.
+A Service shortcut can't be a modifier alone, so Gooya remaps the single key to F18 while it is open, and restores it when it quits. If Gooya crashes, reopen and quit it, or restart the Mac, to restore the key.
+
+An app that was already open when Gooya was first installed needs to be reopened once to see the shortcuts.
 
 ## Features
 

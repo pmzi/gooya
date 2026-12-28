@@ -12,8 +12,11 @@ struct Mic: Identifiable, Equatable {
     let name: String
 }
 
-/// `copied` shows for a moment after text went to the clipboard.
-enum Phase { case ready, listening, working, copied }
+struct Notice: Equatable {
+    let title, detail: String
+}
+
+enum Phase { case ready, listening, working, notice }
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -21,7 +24,6 @@ final class AppModel: ObservableObject {
 
     @Published var phase = Phase.ready
     @Published var message: String?
-    @Published private(set) var trusted = Accessibility.isTrusted
     @Published private(set) var micAllowed = Microphone.isAllowed
     @Published private(set) var mics: [Mic] = []
     @Published private(set) var defaultMic: String?
@@ -39,11 +41,15 @@ final class AppModel: ObservableObject {
     @AppStorage("customTone") var customTone = ""
     @AppStorage("customWords") var customWords = ""
     @AppStorage("talkKey") var talkKey = TalkKey.rightCommand
-    @AppStorage("tapToTalk") var tapToTalk = false
-    /// Talk with a single key such as Right ⌘. Needs permission to control other apps.
+    /// Talk with one remapped key, besides the shortcut.
     @AppStorage("singleKey") var singleKey = true
     /// A device UID, or empty for the system default.
     @AppStorage("microphone") var micID = ""
+
+    @Published private(set) var notice = Notice(title: "", detail: "")
+    /// When the microphone last heard a voice.
+    private(set) var lastVoice = Date.distantPast
+    private var noise: Float = 1
 
     var onPhase: (Phase) -> Void = { _ in }
     var onLevel: (Float) -> Void = { _ in }
@@ -57,7 +63,6 @@ final class AppModel: ObservableObject {
     private var typer: LiveTyper?
     private var untyped = ""
     private var replyExpired = false
-    private var startedByKey = false
 
     var languageName: String {
         languageID == Self.auto ? "Auto" : Catalog.shared.language(languageID)?.name ?? "English"
@@ -69,40 +74,23 @@ final class AppModel: ObservableObject {
 
     // MARK: Dictation
 
-    func talkKeyChanged(down: Bool) {
-        guard singleKey else { return }
-        if phase == .listening {
-            // Leave a dictation that the service shortcut started alone.
-            if startedByKey, down == tapToTalk { finish() }
-        } else if down {
-            begin()
-            startedByKey = phase == .listening
-            if startedByKey, !NSApp.isActive { startTyping() }
-        }
-    }
-
-    /// Escape cancels. When holding, any other key means the talk key was part of a shortcut.
-    func keyPressed(_ keyCode: UInt16) {
-        guard startedByKey, phase == .listening, keyCode == 53 || !tapToTalk else { return }
-        cancel()
-    }
-
     func begin() {
-        guard phase == .ready || phase == .copied else { return }
+        guard phase == .ready || phase == .notice else { return }
         refreshSystemState()
         guard !micAllowed else { return startDictation() }
         message = "Can't record: Microphone access is off. Click Allow on Home, then try again."
         onBlocked()
     }
 
-    /// The single key works only with its permission. The service shortcut always does.
-    var usesSingleKey: Bool { singleKey && trusted }
+    /// What to hold.
+    var keyName: String { singleKey ? talkKey.rawValue : DictationService.shortcut }
+
+    func applySingleKey() { SingleKey.use(singleKey ? talkKey : nil) }
 
     var micName: String? { mics.first { $0.id == micID }?.name ?? defaultMic }
 
     /// Permissions and the default input change outside the app. Assigns only real changes, to avoid needless redraws.
     func refreshSystemState() {
-        if trusted != Accessibility.isTrusted { trusted.toggle() }
         if micAllowed != Microphone.isAllowed {
             micAllowed.toggle()
             if micAllowed { message = nil }
@@ -117,6 +105,7 @@ final class AppModel: ObservableObject {
         do {
             try recorder.start(device: micID.isEmpty ? nil : micID) { continuation.yield($0) } onLevel: { [weak self] level in
                 guard let self, self.phase == .listening else { return }
+                self.track(level)
                 self.onLevel(level)
             }
         } catch {
@@ -124,7 +113,7 @@ final class AppModel: ObservableObject {
             return
         }
         chunks = continuation
-        startedByKey = false
+        noise = 1
         isTyping = false
         typer = nil
         untyped = ""
@@ -160,7 +149,6 @@ final class AppModel: ObservableObject {
                 if isTyping {
                     if typer == nil { typer = LiveTyper(language: liveLanguage!, removeFillers: removeFillers) }
                     untyped += typer!.next(words)
-                    if startedByKey, hasTyped { Inserter.type(takeTyped()) }
                 }
             } catch {
                 message = error.localizedDescription
@@ -219,12 +207,7 @@ final class AppModel: ObservableObject {
                 let rest = untyped + typer!.next(liveWords, final: true)
                 remember(typer!.inserted)
                 untyped = ""
-                if startedByKey {
-                    Inserter.type(rest)
-                    set(.ready)
-                } else {
-                    deliver(rest.isEmpty ? nil : rest, reply: replyExpired ? nil : reply)
-                }
+                deliver(rest.isEmpty ? nil : rest, reply: replyExpired ? nil : reply)
                 await transcriber.unloadWhenIdle(after: 60)
                 return
             }
@@ -253,13 +236,9 @@ final class AppModel: ObservableObject {
         if let reply {
             reply(text)
             set(.ready)
-        } else if let text, usesSingleKey, !NSApp.isActive {
-            Inserter.paste(text)
-            set(.ready)
         } else if let text {
-            Inserter.copy(text)
-            set(.copied)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { if self.phase == .copied { self.set(.ready) } }
+            Clipboard.copy(text)
+            show(Notice(title: "Copied", detail: "Press ⌘V to paste"))
         } else {
             set(.ready)
         }
@@ -268,12 +247,27 @@ final class AppModel: ObservableObject {
     /// The app that asked for the text stopped waiting, so copy it when it is ready.
     func copyInstead() { replyExpired = true }
 
+    /// Shows a short message in the popover.
+    func show(_ notice: Notice, seconds: Double = 3) {
+        self.notice = notice
+        set(.notice)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            if self.phase == .notice, self.notice == notice { self.set(.ready) }
+        }
+    }
+
     func cancel() {
         guard phase == .listening else { return }
         _ = recorder.stop()
         chunks?.finish()
         set(.ready)
         Task { await transcriber.unloadWhenIdle(after: 60) }
+    }
+
+    /// Compares the level with the quietest recent one, because microphones differ.
+    private func track(_ level: Float) {
+        noise = min(noise * 1.005 + 0.00001, level)
+        if level > max(noise * 3, 0.02) { lastVoice = .now }
     }
 
     private func set(_ new: Phase) {
