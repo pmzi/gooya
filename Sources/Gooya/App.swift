@@ -5,6 +5,9 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = AppModel()
     private let keys = KeyWatcher()
+    private lazy var service = DictationService(model: model)
+    private lazy var escape = EscapeKey { [weak self] in self?.model.cancel() }
+    private let stopItem = NSMenuItem(title: "Stop and Copy Text", action: #selector(stop), keyEquivalent: "")
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
     private var livePanel: NSPanel!
@@ -22,13 +25,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.addItem(withTitle: "Open Gooya", action: #selector(open), keyEquivalent: "").target = self
+        stopItem.target = self
+        stopItem.isHidden = true
+        menu.addItem(stopItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Gooya", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
         livePanel = makeLivePanel()
-        model.onPhase = { [weak self] phase, level in
-            self?.draw(phase, level)
+        model.onLevel = { [weak self] level in self?.draw(.listening, level) }
+        model.onPhase = { [weak self] phase in
+            self?.draw(phase, 0)
             self?.showLivePanel(phase != .ready)
+            self?.escape.isEnabled = phase == .listening
+            self?.stopItem.isHidden = phase != .listening
         }
         model.onBlocked = { [weak self] in self?.open() }
         draw(.ready, 0)
@@ -43,6 +52,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         NSApp.mainMenu = makeMainMenu()
+        NSApp.servicesProvider = service
+        NSUpdateDynamicServices()
+        model.refreshSystemState()
         AVCaptureDevice.requestAccess(for: .audio) { _ in }
         open()
     }
@@ -98,9 +110,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard visible else { return livePanel.orderOut(nil) }
         guard let bar = statusItem.button?.window, let screen = bar.screen ?? NSScreen.main else { return }
         let x = min(max(bar.frame.midX - 170, screen.frame.minX + 8), screen.frame.maxX - 348)
+        // Stay put while visible: the icon changes width as the phase changes.
+        guard !livePanel.isVisible else { return }
         livePanel.setFrameTopLeftPoint(NSPoint(x: x, y: bar.frame.minY - 6))
         livePanel.orderFrontRegardless()
     }
+
+    /// For when the user left the text field, where the shortcut can't reach Gooya.
+    @objc private func stop() { model.finish() }
 
     @objc private func open() {
         if window == nil {

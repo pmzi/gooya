@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 
 /// Converts any PCM buffer to the 16 kHz mono float that TinyASR expects.
 final class Resampler {
@@ -30,17 +31,20 @@ final class Resampler {
     }
 }
 
-/// Records the default microphone while the key is held.
+/// Records one microphone while the user dictates.
 final class Recorder {
     private var engine: AVAudioEngine?
     private var samples: [Float] = []
     private let lock = NSLock()
 
     /// `onChunk` gets 16 kHz samples on the audio thread.
-    func start(onChunk: @escaping ([Float]) -> Void, onLevel: @escaping (Float) -> Void) throws {
+    /// `device` is a Core Audio device UID. Without one, or when it is unplugged, the system default is used.
+    func start(device: String?, onChunk: @escaping ([Float]) -> Void, onLevel: @escaping (Float) -> Void) throws {
         let engine = AVAudioEngine()
         let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
+        if let device, let id = Self.deviceID(uid: device) { try input.auAudioUnit.setDeviceID(id) }
+        // The hardware format: the output format can still describe the previous device.
+        let format = input.inputFormat(forBus: 0)
         guard format.sampleRate > 0, let resampler = Resampler(from: format) else {
             throw GooyaError("No microphone input available.")
         }
@@ -55,6 +59,19 @@ final class Recorder {
         }
         try engine.start()
         self.engine = engine
+    }
+
+    private static func deviceID(uid: String) -> AudioDeviceID? {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var name = uid as CFString
+        var id = AudioDeviceID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = withUnsafeMutablePointer(to: &name) {
+            AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                       UInt32(MemoryLayout<CFString>.size), $0, &size, &id)
+        }
+        return status == noErr && id != kAudioObjectUnknown ? id : nil
     }
 
     /// Stops the engine, so the microphone indicator goes off between dictations.

@@ -74,17 +74,20 @@ struct HomeView: View {
 
     var body: some View {
         HStack {
-            Title("\(model.tapToTalk ? "Tap" : "Hold") \(model.talkKey.rawValue) and talk.")
+            Title(model.usesSingleKey ? "\(model.tapToTalk ? "Tap" : "Hold") \(model.talkKey.rawValue) and talk." : "Press \(DictationService.shortcut) and talk.")
             Spacer()
             LanguagePicker(model: model)
         }
-        Text("\(model.tapToTalk ? "Tap again" : "Release"), and the text lands where your cursor is.").foregroundStyle(.secondary)
+        Text(model.usesSingleKey
+            ? "\(model.tapToTalk ? "Tap again" : "Release"), and the text lands where your cursor is."
+            : "Click into any text field first. Press it again to insert the text, or hold it while you talk.")
+            .foregroundStyle(.secondary)
         if !model.micAllowed {
-            permission("Gooya needs Microphone access to hear you.", request: Microphone.request)
-        }
-        if !model.trusted {
-            permission("Gooya needs permission to see your shortcut and paste. \(Accessibility.steps)",
-                       request: Accessibility.request)
+            HStack {
+                Text("Gooya needs Microphone access to hear you.")
+                Spacer()
+                Button("Allow…", action: Microphone.request).buttonStyle(.borderedProminent)
+            }
         }
         HStack(spacing: 16) {
             Button {
@@ -98,7 +101,17 @@ struct HomeView: View {
             .disabled(model.phase == .working)
             VStack(alignment: .leading) {
                 Text(status).font(.headline)
-                Label(model.micName ?? "No microphone found", systemImage: "mic").foregroundStyle(.secondary)
+                Picker("Microphone", selection: $model.micID) {
+                    Text("System default (\(model.defaultMic ?? "none"))").tag("")
+                    Divider()
+                    ForEach(model.mics) { Text($0.name).tag($0.id) }
+                    // Keeps the choice while the device is unplugged.
+                    if !model.micID.isEmpty, !model.mics.contains(where: { $0.id == model.micID }) {
+                        Text("Not connected, using default").tag(model.micID)
+                    }
+                }
+                .labelsHidden().fixedSize().tint(.primary)
+                .disabled(model.phase == .listening)
             }
         }
         if model.phase != .ready, !model.liveText.isEmpty { Text(model.liveText) }
@@ -118,19 +131,12 @@ struct HomeView: View {
         }
     }
 
-    private func permission(_ text: String, request: @escaping () -> Void) -> some View {
-        HStack(alignment: .top) {
-            Text(text)
-            Spacer()
-            Button("Allow…", action: request).buttonStyle(.borderedProminent)
-        }
-    }
-
     private var status: String {
         switch model.phase {
-        case .ready: model.isAllowed ? "Ready to listen" : "Permission needed"
+        case .ready: model.micAllowed ? "Ready to listen" : "Permission needed"
         case .listening: "Listening…"
         case .working: "Transcribing…"
+        case .copied: "Copied. Press ⌘V to paste."
         }
     }
 }
@@ -229,6 +235,28 @@ struct ShortcutsView: View {
 
     var body: some View {
         Title("Shortcuts")
+        Text("\(DictationService.shortcut) dictates into the text field you are in.").font(.headline)
+        Text("Press it to start and again to insert, or hold it while you talk. Escape cancels. Needs no extra permission.")
+            .foregroundStyle(.secondary)
+        Button("Change shortcut…") {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts")!)
+        }
+        Text("It is under Keyboard Shortcuts › Services › Text › Dictate with Gooya.").foregroundStyle(.secondary)
+        Divider()
+        Toggle("Also use a single key", isOn: $model.singleKey).toggleStyle(.switch)
+        Text("Optional. Watching a key like fn in every app needs a broad permission: macOS would let Gooya control your whole Mac.")
+            .foregroundStyle(.secondary)
+        if model.singleKey { singleKey }
+    }
+
+    @ViewBuilder private var singleKey: some View {
+        if !model.trusted {
+            HStack(alignment: .top) {
+                Text(Accessibility.steps)
+                Spacer()
+                Button("Open Settings", action: Accessibility.request).buttonStyle(.borderedProminent)
+            }
+        }
         Picker("Talk key", selection: $model.talkKey) {
             ForEach(TalkKey.allCases) { Text($0.rawValue).tag($0) }
         }
@@ -238,7 +266,6 @@ struct ShortcutsView: View {
             Text("Tap to start and stop").tag(true)
         }
         .pickerStyle(.radioGroup)
-        Text("Press Escape while talking to cancel.").foregroundStyle(.secondary)
         if model.talkKey == .fn {
             Text("In System Settings › Keyboard, set “Press 🌐 key to” to “Do Nothing”.").foregroundStyle(.secondary)
         }
@@ -252,7 +279,7 @@ struct LiveView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(model.phase == .working ? "Writing" : "Listening").foregroundStyle(Color.gooyaRed).fontWeight(.semibold)
+                Text(model.phase == .working ? "Writing" : model.phase == .copied ? "Copied" : "Listening").foregroundStyle(Color.gooyaRed).fontWeight(.semibold)
                 Spacer()
                 Text([model.liveLanguage.flatMap { Catalog.shared.language($0)?.name } ?? "Auto", model.micName]
                     .compactMap { $0 }.joined(separator: " · "))
@@ -261,13 +288,20 @@ struct LiveView: View {
             .font(.caption)
             // Only the newest lines matter while talking.
             Text(model.liveText.isEmpty ? "…" : model.liveText)
-                .lineLimit(4)
+                .lineLimit(3)
                 .truncationMode(.head)
-                .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+                // A fixed height, so the panel does not resize as words arrive.
+                .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52, alignment: .topLeading)
             HStack {
-                Text("\(model.tapToTalk ? "Tap" : "Release") \(model.talkKey.rawValue) to insert")
-                Spacer()
-                Text("esc to cancel")
+                if model.phase == .copied {
+                    Text("Press ⌘V to paste")
+                } else {
+                    Text(model.usesSingleKey
+                        ? "\(model.tapToTalk ? "Tap" : "Release") \(model.talkKey.rawValue) to insert"
+                        : "\(DictationService.shortcut) to insert")
+                    Spacer()
+                    Text("esc to cancel")
+                }
             }
             .font(.caption)
             .foregroundStyle(.secondary)

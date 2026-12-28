@@ -10,4 +10,14 @@
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSMicrophoneUsageDescription</key><string>Gooya turns your speech into text on this Mac.</string>
+  <key>NSServices</key><array><dict>
+    <key>NSMessage</key><string>dictate</string>
+    <key>NSPortName</key><string>Gooya</string>
+    <key>NSMenuItem</key><dict><key>default</key><string>Dictate with Gooya</string></dict>
+    <!-- Option-Command-Space -->
+    <key>NSKeyEquivalent</key><dict><key>default</key><string>~@ </string></dict>
+    <key>NSReturnTypes</key><array><string>NSStringPboardType</string><string>public.utf8-plain-text</string></array>
+    <key>NSTimeout</key><string>120000</string>
+    <key>NSRequiredContext</key><dict/>
+  </dict></array>
 </dict></plist>

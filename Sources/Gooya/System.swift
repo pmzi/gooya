@@ -66,12 +66,12 @@ enum Accessibility {
 
     static var steps: String {
         isOverride ? """
-            macOS needs you to add Gooya by hand, once:
-            1. Click Allow. System & App Protection Override opens.
-            2. Click + under the list and choose Gooya. If it isn't there, click Choose App… and find it.
+            1. Click Open Settings.
+            2. Click + under the list and choose Gooya.
             3. Click Override System Protections, not Choose Apps.
-            4. Accept the warnings and enter your Mac password.
-            """ : "Click Allow, then switch Gooya on in the list."
+            4. Click OK on each warning. Scroll down for the last ones.
+            5. Click Allow System & App Protection Override and enter your Mac password.
+            """ : "Click Open Settings, then switch Gooya on in the list."
     }
 
     /// AXIsProcessTrusted can be true while macOS 27.3 silently drops the ⌘V that Gooya posts, so check both.
@@ -89,8 +89,11 @@ enum Accessibility {
 enum Microphone {
     static var isAllowed: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
 
-    /// The system's default input, which is the one the recorder uses.
-    static var name: String? { AVCaptureDevice.default(for: .audio)?.localizedName }
+    static var all: [AVCaptureDevice] {
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices
+    }
+
+    static var defaultName: String? { AVCaptureDevice.default(for: .audio)?.localizedName }
 
     /// macOS asks only the first time. After a refusal, only Settings can change it.
     static func request() {
@@ -106,16 +109,15 @@ private func openPrivacySettings(_ pane: String) {
     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
 }
 
-/// Inserts text into the focused app by pasting it, then puts the old clipboard back.
 enum Inserter {
-    static func insert(_ text: String) {
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Pastes into the focused app, then puts the old clipboard back. Needs Accessibility permission.
+    static func paste(_ text: String) {
         let pasteboard = NSPasteboard.general
-        // With no permission to paste, or with Gooya itself in front, leave the text on the clipboard.
-        guard Accessibility.isTrusted, !NSApp.isActive else {
-            pasteboard.clearContents()
-            pasteboard.setString(text, forType: .string)
-            return
-        }
         let saved: [NSPasteboardItem] = (pasteboard.pasteboardItems ?? []).map { item in
             let copy = NSPasteboardItem()
             for type in item.types {

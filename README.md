@@ -1,6 +1,6 @@
 # Gooya
 
-Tiny native macOS dictation app. Hold fn, talk, release: the text lands where your cursor is. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
+Tiny native macOS dictation app. Press ⌥⌘Space, talk, press it again: the text lands where your cursor is. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
 
 ## Build
 
@@ -12,7 +12,13 @@ Needs Xcode and Rust, on Apple Silicon.
 open build/Gooya.app
 ```
 
-Gooya needs Microphone access and permission to control other apps, and does not record until both are on. From macOS 27.3 the second one is System Settings › Privacy & Security › System & App Protection Override: click +, choose Gooya, then Override System Protections. On older versions it is Accessibility. In System Settings › Keyboard, set "Press 🌐 key to" to "Do Nothing".
+Gooya needs Microphone access only. Click into a text field, press ⌥⌘Space, talk, and press it again. Or hold it while you talk. Escape cancels.
+
+## How text gets in
+
+`Dictate with Gooya` is a macOS Service. The app you type in handles the shortcut, asks Gooya for text and inserts the answer itself, so Gooya needs no permission to control other apps and does not touch the clipboard. An app that was already open when Gooya was first installed may need a restart to see the shortcut.
+
+A single talk key such as fn is optional (Shortcuts page). It needs System & App Protection Override on macOS 27.3 or later, or Accessibility before that.
 
 ## Features
 
@@ -21,7 +27,7 @@ Gooya needs Microphone access and permission to control other apps, and does not
 - Live text under the menu bar icon while you talk.
 - Filler removal, preset tones and a custom tone, with Apple's on-device model.
 - Custom words for names and jargon.
-- Talk key: fn, Right ⌥, Right ⌘ or Right ⌃. Hold, or tap to start and stop. Escape cancels.
+- Microphone picker.
 
 ## Test without the UI
 

@@ -32,6 +32,8 @@ actor Transcriber {
     private var detector: OpaquePointer?
     private var session: OpaquePointer?
     private var committed: [Word] = []
+    /// Words that may still change. Kept between pushes, because most pushes bring no events.
+    private var pending: [Word] = []
     private var use = 0
 
     private static let vad = Pack.bundled.appendingPathComponent("silero_vad.onnx")
@@ -109,14 +111,18 @@ actor Transcriber {
         if let session { tinyasr_session_free(session) }
         session = nil
         committed = []
+        pending = []
     }
 
     private func apply(_ events: [Event]) -> String {
-        var pending: [Word] = []
         for event in events {
             switch event.type {
-            case "commit": committed += event.words ?? []
-            case "replace": committed = event.words ?? []
+            case "commit":
+                committed += event.words ?? []
+                pending = []
+            case "replace":
+                committed = event.words ?? []
+                pending = []
             case "partial": pending = (event.open ?? []) + (event.tail ?? [])
             default: break
             }
