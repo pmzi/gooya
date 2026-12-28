@@ -2,7 +2,7 @@
 
 [![Gooya demo: free, fast, on-device and multilingual dictation](docs/demo.gif)](docs/demo.mp4)
 
-[Watch the full demo with sound](docs/demo.mp4) (37 s). Its scenes are animated; the words, their timing and the rewrite come from real Gooya output. The voice is generated with Google Gemini.
+Watch the full demo with sound: [English narration](docs/demo.mp4) (40 s) or [Persian narration](docs/demo-fa.mp4) (43 s). Its scenes are animated; the words, their timing and the rewrite come from real Gooya output. The voices are generated with Google Gemini.
 
 Tiny native macOS dictation app. Hold Right ⌘ and talk: words appear where your cursor is as you speak. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
 
