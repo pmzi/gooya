@@ -1,86 +1,119 @@
-(() => {
-  const $ = (s, root = document) => root.querySelector(s);
-  const video = $('video'), play = $('.play'), toggle = $('.toggle');
+const $ = selector => document.querySelector(selector);
+const fa = document.documentElement.lang === 'fa';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const field = $('.field'), replay = $('.replay');
+const apps = [...document.querySelectorAll('[data-app]')];
+const languages = [...document.querySelectorAll('[data-language]')];
+const examples = {
+  en: ['Meet me at the café at ten?', 'Pick up coffee on the way home.', 'quiet cafés near me'],
+  fa: ['ساعت ده توی کافه می‌بینمت؟', 'سر راه برگشت قهوه بخرم.', 'کافه‌های دنج نزدیک من'],
+  es: ['¿Nos vemos a las diez en el café?', 'Comprar café de camino a casa.', 'cafés tranquilos cerca']
+};
+let app = 0, language = fa ? 'fa' : 'en', input, timer;
+const drafts = new Map();
+const id = () => app + language;
+function stop() {
+  clearTimeout(timer);
+  replay.classList.remove('playing');
+  replay.lastChild.textContent = drafts.has(id()) ? (fa ? 'درج نمونه' : 'Insert') : (fa ? 'پخش دوباره' : 'Replay');
+}
 
-  // Video: narration toggle and a large play button over the poster.
-  toggle.hidden = play.hidden = false;
-  video.controls = false;
-  const start = () => video.play().catch(() => {});
-  play.addEventListener('click', start);
-  video.addEventListener('play', () => { video.controls = true; play.hidden = true; });
-  toggle.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button || button.getAttribute('aria-pressed') === 'true') return;
-    for (const b of toggle.children) b.setAttribute('aria-pressed', String(b === button));
-    const wasPlaying = !video.paused;
-    video.src = button.dataset.src;
-    video.load();
-    video.controls = false;
-    play.hidden = false;
-    if (wasPlaying) start();
-  });
+// Insert sample words at the selection, without recording audio or sending data.
+function play() {
+  stop();
+  const edited = drafts.has(id());
+  if (!edited) input.value = '';
+  const words = examples[language][app].split(' ');
+  const before = input.value.slice(0, input.selectionStart);
+  const after = input.value.slice(input.selectionEnd);
+  let index = 0;
+  function next() {
+    const space = index || /\S$/.test(before) ? ' ' : '';
+    const chunk = reduced.matches ? words.join(' ') : words[index++];
+    const last = reduced.matches || index === words.length;
+    const text = space + chunk + (last && /^\S/.test(after) ? ' ' : '');
+    input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
+    if (edited) drafts.set(id(),input.value);
+    if (last) return stop();
+    timer = setTimeout(next, 175);
+  }
+  replay.classList.add('playing');
+  replay.lastChild.textContent = fa ? 'نمونه' : 'Demo';
+  next();
+}
+function show() {
+  stop();
+  apps.forEach((el,i) => el.setAttribute('aria-pressed', String(i===app)));
+  languages.forEach(el => el.setAttribute('aria-pressed', String(el.lang===language)));
+  field.replaceChildren();
+  field.dataset.app = app;
+  if (app === 1) {
+    const heading = document.createElement('small');
+    heading.textContent = fa ? 'یادداشت امروز' : 'Today’s note';
+    field.append(heading);
+  }
+  field.dir = language === 'fa' ? 'rtl' : 'ltr';
+  if (app === 2) field.append(apps[2].querySelector('svg').cloneNode(true));
+  input = document.createElement(app === 2 ? 'input' : 'textarea');
+  if (app === 2) input.type = 'search';
+  else input.rows = 1;
+  input.lang = language;
+  input.setAttribute('aria-label', apps[app].textContent + ' · ' + languages.find(el=>el.lang===language).textContent);
+  input.spellcheck = false;
+  field.append(input);
+  input.oninput = () => {drafts.set(id(),input.value);stop();};
+  input.onfocus = () => { cancelTour(); stop(); };
+  if (drafts.has(id())) input.value = drafts.get(id());
+  else play();
+}
+apps.forEach((button,i) => button.onclick = () => {app=i; show();});
+languages.forEach(button => button.onclick = () => {language=button.lang;show();});
+replay.onclick = play;
 
-  // Six copies of each language row, so half a row is wider than any screen and the loop has no gap.
-  const wall = $('.wall');
-  wall.querySelectorAll('p').forEach(p => { for (let i = 0; i < 5; i++) p.parentNode.append(p.cloneNode(true)); });
+// One short tour, then leave the first example editable. Any interaction takes over.
+const tour = [];
+function cancelTour() { tour.forEach(clearTimeout); }
+for (const event of ['pointerdown','keydown','visibilitychange']) {
+  document.addEventListener(event,cancelTour,{once:true});
+}
+reduced.addEventListener('change',cancelTour);
+show();
+if (!reduced.matches) {
+  const original = language;
+  const scenes = [[1,fa?'en':'fa'], [2,'es'], [0,original]];
+  scenes.forEach(([mode,locale],i) => tour.push(setTimeout(() => {
+    app = mode;
+    language = locale;
+    show();
+  }, 3000*(i+1))));
+}
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  if (reduced.matches || !('IntersectionObserver' in window)) return;
-  document.documentElement.classList.add('motion');
-
-  const reveal = new IntersectionObserver(entries => {
-    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); reveal.unobserve(e.target); }
-  }, { threshold: 0.15 });
-  document.querySelectorAll('.reveal').forEach(el => reveal.observe(el));
-
-  new IntersectionObserver(([e]) => wall.classList.toggle('paused', !e.isIntersecting)).observe(wall);
-
-  // Hero loop: press the key, type English, release; then the same in Persian.
-  const demo = $('#demo'), live = $('[data-live]'), lang = $('[data-lang]');
-  const persian = document.documentElement.lang === 'fa';
-  const takes = [
-    { id: 'en', name: persian ? 'انگلیسی' : 'English', dir: 'ltr', words: ['The', ' meeting', ' is', ' tomorrow', ' at', ' ten.'] },
-    { id: 'fa', name: persian ? 'فارسی' : 'Persian', dir: 'rtl', words: ['سلام،', ' فردا', ' ساعت', ' ده', ' می‌بینمت!'] },
-  ];
-  let visible = false, wake = () => {};
-  const running = () => visible && !document.hidden;
-  const update = () => {
-    demo.classList.toggle('paused', !running());
-    if (running()) wake();
-  };
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }).observe(demo);
-  document.addEventListener('visibilitychange', update);
-
-  const wait = async ms => {
-    await new Promise(done => setTimeout(done, ms));
-    while (!running()) await new Promise(done => { wake = done; });
-  };
-  const state = name => { demo.classList.remove('idle', 'talking', 'waiting'); demo.classList.add(name); };
-  const caret = id => demo.querySelectorAll('[data-caret]').forEach(c => c.classList.toggle('on', c.dataset.caret === id));
-
-  (async () => {
-    for (;;) {
-      demo.querySelectorAll('[data-en], [data-fa]').forEach(el => { el.textContent = ''; });
-      for (const take of takes) {
-        const out = $(`[data-${take.id}]`, demo);
-        caret(take.id);
-        state('idle'); demo.classList.add('waiting');
-        await wait(900);
-        lang.textContent = take.name;
-        live.dir = take.dir; live.lang = take.id; live.textContent = '';
-        state('talking');
-        await wait(500);
-        for (const word of take.words) {
-          out.textContent += word;
-          live.textContent += word;
-          await wait(330);
-        }
-        await wait(700);
-        state('waiting');
-        await wait(900);
-      }
-      state('idle'); demo.classList.add('waiting');
-      await wait(2200);
-    }
-  })();
-})();
+const info = $('.info');
+function openInfo(index) {
+  info.querySelectorAll('details').forEach((detail,i) => detail.open = i===index);
+  info.showModal();
+  info.scrollTop = 0;
+}
+$('.guide').onclick = () => openInfo(0);
+$('.more').onclick = () => openInfo(1);
+if(location.hash==='#install') openInfo(0);
+for (const panel of document.querySelectorAll('dialog')) {
+  panel.querySelector('.close').onclick = () => panel.close();
+  panel.onclick = event => {if(event.target === panel) panel.close();};
+}
+const dialog = $('.movie'), video = $('video');
+$('.watch').addEventListener('click', event => {
+  if (!dialog.showModal) return;
+  event.preventDefault();
+  dialog.showModal();
+  video.play().catch(() => {});
+});
+dialog.onclose = () => video.pause();
+$('.toggle').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button || button.getAttribute('aria-pressed') === 'true') return;
+  for (const b of button.parentElement.children) b.setAttribute('aria-pressed', String(b === button));
+  const playing = !video.paused;
+  video.src = button.dataset.src;
+  if (playing) video.play().catch(() => {});
+};
