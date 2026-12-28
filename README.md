@@ -34,7 +34,7 @@ The input method idea and several findings come from [nimbo](https://github.com/
 - Auto detects which of your languages you speak.
 - Keeps no history of what you say.
 - Live text under the menu bar icon while you talk.
-- Filler removal, preset tones and a custom tone, with Apple's on-device model.
+- Filler removal, preset tones and a custom tone, with Apple's on-device model. Languages it doesn't support, such as Persian, are typed as spoken.
 - Custom words for names and jargon.
 - Microphone picker.
 

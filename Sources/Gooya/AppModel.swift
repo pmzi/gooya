@@ -71,10 +71,6 @@ final class AppModel: ObservableObject {
     private var untyped = ""
     private var replyExpired = false
 
-    var languageName: String {
-        languageID == Self.auto ? "Auto" : Catalog.shared.language(languageID)?.name ?? "English"
-    }
-
     var autoLanguages: [String] {
         let available = installed.map(\.id)
         let chosen = autoList.split(separator: ",").map(String.init).filter(available.contains)
@@ -82,6 +78,22 @@ final class AppModel: ObservableObject {
         let codes = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         let spoken = available.filter { id in codes.contains { id == $0 || id.hasPrefix($0 + "-") } }
         return spoken.isEmpty ? available : spoken
+    }
+
+    /// The languages the user may speak now.
+    private var spokenLanguages: [String] { languageID == Self.auto ? autoLanguages : [languageID] }
+
+    /// Languages that Apple's model can't edit. Their text is typed as spoken.
+    var uneditedLanguages: [String] { spokenLanguages.filter { !Cleanup.supports($0) } }
+    var editsAnyLanguage: Bool { uneditedLanguages.count < spokenLanguages.count }
+
+    var hasTone: Bool { CleanupOptions(tone: tone, customTone: customTone).toneInstruction != nil }
+
+    /// Whether the chosen tone changes text in `language`, which needs the whole text first.
+    private func rewrites(_ language: String) -> Bool { hasTone && Cleanup.supports(language) }
+
+    static func names(_ languages: [String]) -> String {
+        languages.map { Catalog.shared.language($0)?.name ?? $0 }.formatted(.list(type: .and).locale(Locale(identifier: "en")))
     }
 
     func setAuto(_ id: String, _ isOn: Bool) {
@@ -179,7 +191,7 @@ final class AppModel: ObservableObject {
         var started = false, checked = 0
         // Auto shows its best guess at once and corrects it. Typed words can't be taken back, so they wait
         // until the language is clear.
-        var isClear = languageID != Self.auto
+        var isClear = languageID != Self.auto, waitsForRewrite = false
         for await chunk in stream {
             waiting += chunk
             do {
@@ -206,8 +218,15 @@ final class AppModel: ObservableObject {
                 waiting = []
                 let now = text(words.words)
                 if now != liveText { liveText = now }
-                if isTyping, isClear {
-                    if typer == nil { typer = LiveTyper(language: language, removeFillers: removeFillers) }
+                if isHeld, isClear, !isTyping, !waitsForRewrite {
+                    if rewrites(language) {
+                        waitsForRewrite = true
+                    } else {
+                        typer = LiveTyper(language: language, removeFillers: removeFillers)
+                        isTyping = true
+                    }
+                }
+                if isTyping {
                     untyped += typer!.next(words)
                     onWords()
                 }
@@ -219,10 +238,9 @@ final class AppModel: ObservableObject {
         return started ? await transcriber.finishLive() : LiveWords()
     }
 
-    /// Words become available from `takeTyped` while the user talks. A rewritten tone needs the whole text first.
+    /// The user holds a key. Words become available from `takeTyped` while they talk, unless the tone rewrites them.
     func startTyping() {
         isHeld = true
-        if tone == .spoken { isTyping = true }
     }
 
     var hasTyped: Bool { !untyped.isEmpty }

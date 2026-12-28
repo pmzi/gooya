@@ -97,9 +97,10 @@ struct HomeView: View {
             Spacer()
             LanguagePicker(model: model)
         }
-        Text(model.tone == .spoken
-            ? "Click into a text field first. Words appear as you speak. Release to finish."
-            : "Click into a text field first. The text appears when you release, because the \(model.tone.rawValue) tone rewrites all of it.")
+        Text("Click into a text field first. " + (model.hasTone && model.editsAnyLanguage
+            ? "The text appears when you release, because the \(model.tone.rawValue) tone rewrites all of it."
+                + (model.uneditedLanguages.isEmpty ? "" : " \(AppModel.names(model.uneditedLanguages)) can't be rewritten, so it appears as you speak.")
+            : "Words appear as you speak. Release to finish."))
             .foregroundStyle(.secondary)
         if model.input != .ready {
             VStack(alignment: .leading, spacing: 12) {
@@ -218,7 +219,11 @@ struct CleanupView: View {
     var body: some View {
         Title("Cleanup")
         Text("Uses Apple's on-device model. Your words never leave this Mac.").foregroundStyle(.secondary)
-        let supported = model.languageID == AppModel.auto || Cleanup.supports(model.languageID)
+        let unedited = model.uneditedLanguages
+        if !unedited.isEmpty {
+            Text("Doesn't work for \(AppModel.names(unedited)). Apple's model doesn't support it, so the text is typed exactly as spoken.")
+                .foregroundStyle(Color.gooyaRed)
+        }
         Group {
             Toggle("Remove filler words", isOn: $model.removeFillers).toggleStyle(.switch)
             Text("Rewrite tone").font(.headline)
@@ -233,11 +238,7 @@ struct CleanupView: View {
                     .textFieldStyle(.roundedBorder)
             }
         }
-        .disabled(!supported)
-        if !supported {
-            Text("Apple's model can't edit \(model.languageName) on this Mac, so text is inserted as spoken.")
-                .foregroundStyle(Color.gooyaRed)
-        }
+        .disabled(!model.editsAnyLanguage)
         Divider()
         Text("Custom words").font(.headline)
         Text("Names and jargon to listen for, one per line. Works in every language.").foregroundStyle(.secondary)
