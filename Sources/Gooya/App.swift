@@ -127,6 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if window == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: RootView(model: model)))
             window.title = "Gooya"
+            window.titleVisibility = .hidden
             window.styleMask.insert(.fullSizeContentView)
             window.setContentSize(NSSize(width: 860, height: 580))
             window.isReleasedWhenClosed = false

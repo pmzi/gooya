@@ -26,6 +26,15 @@ struct RootView: View {
         NavigationSplitView {
             List(Page.allCases, selection: Binding($page)) { Label($0.rawValue, systemImage: $0.symbol).tag($0).listItemTint(.gooyaRed) }
                 .navigationSplitViewColumnWidth(200)
+                .safeAreaInset(edge: .top) {
+                    HStack(spacing: 10) {
+                        Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40)
+                        Text("Gooya").font(.title3.bold())
+                        Spacer()
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 8)
+                }
         } detail: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -126,20 +135,6 @@ struct HomeView: View {
             }
         }
         if model.phase != .ready, !model.liveText.isEmpty { Text(model.liveText) }
-        if !model.history.isEmpty {
-            HStack {
-                Text("History").font(.headline)
-                Spacer()
-                Button("Clear") { model.clearHistory() }
-            }
-            ForEach(model.history) { entry in
-                Divider()
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    Text(entry.date, style: .time).foregroundStyle(.secondary).frame(width: 72, alignment: .leading)
-                    Text(entry.text).textSelection(.enabled)
-                }
-            }
-        }
     }
 
     private var status: String {

@@ -1,12 +1,6 @@
 import AVFoundation
 import SwiftUI
 
-struct Entry: Identifiable, Codable {
-    var id = UUID()
-    let date: Date
-    let text: String
-}
-
 struct Mic: Identifiable, Equatable {
     let id: String
     let name: String
@@ -27,7 +21,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var micAllowed = Microphone.isAllowed
     @Published private(set) var mics: [Mic] = []
     @Published private(set) var defaultMic: String?
-    @Published var history: [Entry] = AppModel.loadHistory()
     @Published var liveText = ""
     @Published var liveLanguage: String?
     /// The shortcut is held, and words go into the text field as they are spoken.
@@ -268,7 +261,6 @@ final class AppModel: ObservableObject {
             if typer?.inserted.isEmpty == false {
                 // Part of the text is in the field already, so add only what is missing.
                 let rest = untyped + typer!.next(liveWords, final: true)
-                remember(typer!.inserted)
                 untyped = ""
                 deliver(rest.isEmpty ? nil : rest, reply: replyExpired ? nil : reply)
                 await transcriber.unloadWhenIdle(after: 60)
@@ -285,10 +277,7 @@ final class AppModel: ObservableObject {
                     let raw = Transcriber.best(full: full, live: language == liveLanguage ? liveResult : "")
                     liveText = raw
                     let text = await Cleanup.apply(raw, language: language, options: options)
-                    if !text.isEmpty {
-                        result = text
-                        remember(text)
-                    }
+                    if !text.isEmpty { result = text }
                 }
             } catch {
                 message = error.localizedDescription
@@ -357,22 +346,5 @@ final class AppModel: ObservableObject {
         try? FileManager.default.removeItem(at: pack.downloadedFile)
         installed = Catalog.shared.installedLanguages
         if pack.languages.contains(where: { $0.id == languageID }) { languageID = "en" }
-    }
-
-    // MARK: History
-
-    private func remember(_ text: String) {
-        history = Array(([Entry(date: .now, text: text)] + history).prefix(50))
-        UserDefaults.standard.set(try? JSONEncoder().encode(history), forKey: "history")
-    }
-
-    private static func loadHistory() -> [Entry] {
-        guard let data = UserDefaults.standard.data(forKey: "history") else { return [] }
-        return (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
-    }
-
-    func clearHistory() {
-        history = []
-        UserDefaults.standard.removeObject(forKey: "history")
     }
 }
