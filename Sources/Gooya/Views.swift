@@ -259,7 +259,7 @@ struct ShortcutsView: View {
         Text("It is under Keyboard Shortcuts › Services › Text › Dictate with Gooya.").foregroundStyle(.secondary)
         Divider()
         Toggle("Use a single key", isOn: $model.singleKey).toggleStyle(.switch)
-        Text("Watching a key like fn in every app needs a broad permission: macOS would let Gooya control your whole Mac.")
+        Text("Watching a single key in every app needs a broad permission: macOS would let Gooya control your whole Mac.")
             .foregroundStyle(.secondary)
         if model.singleKey { singleKey }
     }

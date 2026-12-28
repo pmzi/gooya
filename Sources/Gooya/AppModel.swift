@@ -38,9 +38,9 @@ final class AppModel: ObservableObject {
     @AppStorage("tone") var tone = Tone.spoken
     @AppStorage("customTone") var customTone = ""
     @AppStorage("customWords") var customWords = ""
-    @AppStorage("talkKey") var talkKey = TalkKey.fn
+    @AppStorage("talkKey") var talkKey = TalkKey.rightCommand
     @AppStorage("tapToTalk") var tapToTalk = false
-    /// Talk with a single key such as fn. Needs permission to control other apps.
+    /// Talk with a single key such as Right ⌘. Needs permission to control other apps.
     @AppStorage("singleKey") var singleKey = true
     /// A device UID, or empty for the system default.
     @AppStorage("microphone") var micID = ""
