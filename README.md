@@ -12,7 +12,7 @@ Needs Xcode and Rust, on Apple Silicon.
 open build/Gooya.app
 ```
 
-Gooya asks for Microphone and Accessibility access. In System Settings › Keyboard, set "Press 🌐 key to" to "Do Nothing".
+Gooya needs Microphone access and permission to control other apps, and does not record until both are on. From macOS 27.3 the second one is System Settings › Privacy & Security › System & App Protection Override: click +, choose Gooya, then Override System Protections. On older versions it is Accessibility. In System Settings › Keyboard, set "Press 🌐 key to" to "Do Nothing".
 
 ## Features
 

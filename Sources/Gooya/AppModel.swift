@@ -15,7 +15,9 @@ final class AppModel: ObservableObject {
 
     @Published var phase = Phase.ready
     @Published var message: String?
-    @Published var trusted = Accessibility.isTrusted
+    @Published private(set) var trusted = Accessibility.isTrusted
+    @Published private(set) var micAllowed = Microphone.isAllowed
+    @Published private(set) var micName = Microphone.name
     @Published var history: [Entry] = AppModel.loadHistory()
     @Published var liveText = ""
     @Published var liveLanguage: String?
@@ -31,6 +33,8 @@ final class AppModel: ObservableObject {
     @AppStorage("tapToTalk") var tapToTalk = false
 
     var onPhase: (Phase, Float) -> Void = { _, _ in }
+    /// Dictation could not start because a permission is missing.
+    var onBlocked: () -> Void = {}
 
     private let recorder = Recorder()
     private let transcriber = Transcriber()
@@ -63,11 +67,30 @@ final class AppModel: ObservableObject {
 
     func begin() {
         guard phase == .ready else { return }
-        guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
-            AVCaptureDevice.requestAccess(for: .audio) { _ in }
-            message = "Allow the microphone in System Settings › Privacy & Security, then try again."
-            return
-        }
+        refreshSystemState()
+        guard let blocked = missingPermission else { return startDictation() }
+        message = "Can't record: \(blocked) access is off. Click Allow on Home, then try again."
+        onBlocked()
+    }
+
+    private var missingPermission: String? {
+        if !micAllowed { return "Microphone" }
+        return trusted ? nil : Accessibility.settingName
+    }
+
+    var isAllowed: Bool { missingPermission == nil }
+
+    /// Permissions and the default input change outside the app. Assigns only real changes, to avoid needless redraws.
+    func refreshSystemState() {
+        let wasAllowed = isAllowed
+        if trusted != Accessibility.isTrusted { trusted.toggle() }
+        if micAllowed != Microphone.isAllowed { micAllowed.toggle() }
+        let name = Microphone.name
+        if micName != name { micName = name }
+        if !wasAllowed, isAllowed { message = nil }
+    }
+
+    private func startDictation() {
         let (stream, continuation) = AsyncStream<[Float]>.makeStream()
         do {
             try recorder.start { continuation.yield($0) } onLevel: { [weak self] level in

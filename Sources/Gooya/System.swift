@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import AVFoundation
 
 enum TalkKey: String, CaseIterable, Identifiable {
     case fn = "fn", rightOption = "Right ⌥", rightCommand = "Right ⌘", rightControl = "Right ⌃"
@@ -55,12 +56,54 @@ final class KeyWatcher {
 }
 
 enum Accessibility {
-    static var isTrusted: Bool { AXIsProcessTrusted() }
+    /// From macOS 27.3, apps like Gooya belong in a separate list that they cannot add themselves to.
+    static let isOverride: Bool = {
+        if #available(macOS 27.3, *) { return true }
+        return false
+    }()
 
+    static var settingName: String { isOverride ? "System & App Protection Override" : "Accessibility" }
+
+    static var steps: String {
+        isOverride ? """
+            macOS needs you to add Gooya by hand, once:
+            1. Click Allow. System & App Protection Override opens.
+            2. Click + under the list and choose Gooya. If it isn't there, click Choose App… and find it.
+            3. Click Override System Protections, not Choose Apps.
+            4. Accept the warnings and enter your Mac password.
+            """ : "Click Allow, then switch Gooya on in the list."
+    }
+
+    /// AXIsProcessTrusted can be true while macOS 27.3 silently drops the ⌘V that Gooya posts, so check both.
+    static var isTrusted: Bool { AXIsProcessTrusted() && (!isOverride || CGPreflightPostEventAccess()) }
+
+    /// Both requests make macOS list Gooya as recently requested. Then open the page itself.
     static func request() {
+        _ = CGRequestPostEventAccess()
         let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
         _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
+        openPrivacySettings("Privacy_Accessibility")
     }
+}
+
+enum Microphone {
+    static var isAllowed: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
+
+    /// The system's default input, which is the one the recorder uses.
+    static var name: String? { AVCaptureDevice.default(for: .audio)?.localizedName }
+
+    /// macOS asks only the first time. After a refusal, only Settings can change it.
+    static func request() {
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+        } else {
+            openPrivacySettings("Privacy_Microphone")
+        }
+    }
+}
+
+private func openPrivacySettings(_ pane: String) {
+    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
 }
 
 /// Inserts text into the focused app by pasting it, then puts the old clipboard back.

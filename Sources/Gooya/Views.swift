@@ -79,12 +79,12 @@ struct HomeView: View {
             LanguagePicker(model: model)
         }
         Text("\(model.tapToTalk ? "Tap again" : "Release"), and the text lands where your cursor is.").foregroundStyle(.secondary)
+        if !model.micAllowed {
+            permission("Gooya needs Microphone access to hear you.", request: Microphone.request)
+        }
         if !model.trusted {
-            HStack {
-                Text("Gooya needs Accessibility access to see your shortcut and paste.")
-                Spacer()
-                Button("Allow…") { Accessibility.request() }.buttonStyle(.borderedProminent)
-            }
+            permission("Gooya needs permission to see your shortcut and paste. \(Accessibility.steps)",
+                       request: Accessibility.request)
         }
         HStack(spacing: 16) {
             Button {
@@ -98,7 +98,7 @@ struct HomeView: View {
             .disabled(model.phase == .working)
             VStack(alignment: .leading) {
                 Text(status).font(.headline)
-                Text("\(model.languageName), on this Mac.").foregroundStyle(.secondary)
+                Label(model.micName ?? "No microphone found", systemImage: "mic").foregroundStyle(.secondary)
             }
         }
         if model.phase != .ready, !model.liveText.isEmpty { Text(model.liveText) }
@@ -118,9 +118,17 @@ struct HomeView: View {
         }
     }
 
+    private func permission(_ text: String, request: @escaping () -> Void) -> some View {
+        HStack(alignment: .top) {
+            Text(text)
+            Spacer()
+            Button("Allow…", action: request).buttonStyle(.borderedProminent)
+        }
+    }
+
     private var status: String {
         switch model.phase {
-        case .ready: "Ready to listen"
+        case .ready: model.isAllowed ? "Ready to listen" : "Permission needed"
         case .listening: "Listening…"
         case .working: "Transcribing…"
         }
@@ -246,7 +254,9 @@ struct LiveView: View {
             HStack {
                 Text(model.phase == .working ? "Writing" : "Listening").foregroundStyle(Color.gooyaRed).fontWeight(.semibold)
                 Spacer()
-                Text(model.liveLanguage.flatMap { Catalog.shared.language($0)?.name } ?? "Auto").foregroundStyle(.secondary)
+                Text([model.liveLanguage.flatMap { Catalog.shared.language($0)?.name } ?? "Auto", model.micName]
+                    .compactMap { $0 }.joined(separator: " · "))
+                    .foregroundStyle(.secondary).lineLimit(1)
             }
             .font(.caption)
             // Only the newest lines matter while talking.

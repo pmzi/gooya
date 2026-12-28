@@ -30,21 +30,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.draw(phase, level)
             self?.showLivePanel(phase != .ready)
         }
+        model.onBlocked = { [weak self] in self?.open() }
         draw(.ready, 0)
         startKey()
-        // The global monitor only works once Accessibility is granted, so restart it when that happens.
-        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, Accessibility.isTrusted else { return }
-                if !self.model.trusted {
-                    self.model.trusted = true
-                    self.startKey()
-                }
-                timer.invalidate()
+                guard let self else { return }
+                let wasTrusted = self.model.trusted
+                self.model.refreshSystemState()
+                // The global monitor only works once Accessibility is granted, so restart it when that happens.
+                if !wasTrusted, self.model.trusted { self.startKey() }
             }
         }
+        NSApp.mainMenu = makeMainMenu()
         AVCaptureDevice.requestAccess(for: .audio) { _ in }
         open()
+    }
+
+    /// Clicking the Dock icon brings the window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        open()
+        return false
+    }
+
+    /// Text fields need the Edit menu for ⌘C and ⌘V to work.
+    private func makeMainMenu() -> NSMenu {
+        let app = NSMenu()
+        app.addItem(withTitle: "Hide Gooya", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Quit Gooya", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let window = NSMenu(title: "Window")
+        window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        let main = NSMenu()
+        for menu in [app, edit, window] { main.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu }
+        return main
     }
 
     private func startKey() {
