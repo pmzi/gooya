@@ -1,6 +1,6 @@
 # Gooya
 
-Tiny native macOS dictation app. Hold ⌥⌘Space and talk: words appear where your cursor is as you speak. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
+Tiny native macOS dictation app. Hold fn and talk: words appear where your cursor is as you speak. Speech recognition runs on your Mac with [TinyASR](https://github.com/dkaraush/tinyasr). Filler removal and tone rewriting use Apple's on-device model.
 
 ## Build
 
@@ -12,13 +12,16 @@ Needs Xcode and Rust, on Apple Silicon.
 open build/Gooya.app
 ```
 
-Gooya needs Microphone access only. Click into a text field and hold ⌥⌘Space while you talk. Or tap it to start, and again to insert everything at once; Escape cancels.
+Click into a text field and talk while holding a key:
+
+- **fn** (default) needs Microphone access and System & App Protection Override (macOS 27.3 or later) or Accessibility (earlier). Home shows the steps.
+- **⌥⌘Space** needs Microphone access only. Tap it instead to insert everything at once.
 
 ## How text gets in
 
 `Dictate with Gooya` is a macOS Service. The app you type in handles the shortcut, asks Gooya for text and inserts the answer itself, so Gooya needs no permission to control other apps and does not touch the clipboard. While the shortcut is held, the key repeats and each repeat asks again, which is how words go in live. An app that was already open when Gooya was first installed may need a restart to see the shortcut.
 
-A single talk key such as fn is optional (Shortcuts page). It needs System & App Protection Override on macOS 27.3 or later, or Accessibility before that.
+With the fn key, Gooya types the words itself.
 
 ## Features
 

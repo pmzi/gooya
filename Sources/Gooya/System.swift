@@ -34,7 +34,11 @@ final class KeyWatcher {
         stop()
         let handle: (NSEvent) -> Void = { [weak self] event in
             guard let self else { return }
-            if event.type == .keyDown { return onKeyDown(event.keyCode) }
+            if event.type == .keyDown {
+                // Gooya's own typing arrives here too.
+                let sender = event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID)
+                return sender == Int64(getpid()) ? () : onKeyDown(event.keyCode)
+            }
             let key = key()
             guard event.keyCode == key.keyCode else { return }
             let down = event.modifierFlags.contains(key.flag)
@@ -113,6 +117,30 @@ enum Inserter {
     static func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Types into the focused app and leaves the clipboard alone. Needs Accessibility permission.
+    static func type(_ text: String) {
+        let source = CGEventSource(stateID: .privateState)
+        var units: [UniChar] = []
+        func flush() {
+            guard !units.isEmpty else { return }
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)
+                event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                // The talk key is still held, and must not turn the text into shortcuts.
+                event?.flags = []
+                event?.post(tap: .cghidEventTap)
+            }
+            units = []
+        }
+        // One event carries at most 20 UTF-16 units. Never split a character.
+        for character in text {
+            let next = Array(String(character).utf16)
+            if units.count + next.count > 20 { flush() }
+            units += next
+        }
+        flush()
     }
 
     /// Pastes into the focused app, then puts the old clipboard back. Needs Accessibility permission.

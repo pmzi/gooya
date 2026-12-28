@@ -40,8 +40,8 @@ final class AppModel: ObservableObject {
     @AppStorage("customWords") var customWords = ""
     @AppStorage("talkKey") var talkKey = TalkKey.fn
     @AppStorage("tapToTalk") var tapToTalk = false
-    /// Optional: talk with a single key and paste. Needs permission to control other apps.
-    @AppStorage("singleKey") var singleKey = false
+    /// Talk with a single key such as fn. Needs permission to control other apps.
+    @AppStorage("singleKey") var singleKey = true
     /// A device UID, or empty for the system default.
     @AppStorage("microphone") var micID = ""
 
@@ -77,6 +77,7 @@ final class AppModel: ObservableObject {
         } else if down {
             begin()
             startedByKey = phase == .listening
+            if startedByKey, !NSApp.isActive { startTyping() }
         }
     }
 
@@ -159,6 +160,7 @@ final class AppModel: ObservableObject {
                 if isTyping {
                     if typer == nil { typer = LiveTyper(language: liveLanguage!, removeFillers: removeFillers) }
                     untyped += typer!.next(words)
+                    if startedByKey, hasTyped { Inserter.type(takeTyped()) }
                 }
             } catch {
                 message = error.localizedDescription
@@ -217,7 +219,12 @@ final class AppModel: ObservableObject {
                 let rest = untyped + typer!.next(liveWords, final: true)
                 remember(typer!.inserted)
                 untyped = ""
-                deliver(rest.isEmpty ? nil : rest, reply: replyExpired ? nil : reply)
+                if startedByKey {
+                    Inserter.type(rest)
+                    set(.ready)
+                } else {
+                    deliver(rest.isEmpty ? nil : rest, reply: replyExpired ? nil : reply)
+                }
                 await transcriber.unloadWhenIdle(after: 60)
                 return
             }

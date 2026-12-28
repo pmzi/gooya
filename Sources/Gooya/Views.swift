@@ -79,9 +79,24 @@ struct HomeView: View {
             LanguagePicker(model: model)
         }
         Text(model.usesSingleKey
-            ? "\(model.tapToTalk ? "Tap again" : "Release"), and the text lands where your cursor is."
+            ? "Click into a text field first. Words appear as you speak. \(model.tapToTalk ? "Tap again" : "Release") to finish."
             : "Click into a text field first. Words appear as you speak. Or tap it to start, and again to insert everything at once.")
             .foregroundStyle(.secondary)
+        if model.singleKey, !model.trusted {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("\(model.talkKey.rawValue) doesn't work yet").font(.headline)
+                Text("macOS hides single keys from apps until you add them to \(Accessibility.settingName). This gives Gooya broad access to your Mac. Gooya uses it only to see your talk key and to type.")
+                    .foregroundStyle(.secondary)
+                Text(Accessibility.steps)
+                HStack {
+                    Button("Open Settings", action: Accessibility.request).buttonStyle(.borderedProminent)
+                    Button("Use only \(DictationService.shortcut)") { model.singleKey = false }.tint(.primary)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+        }
         if !model.micAllowed {
             HStack {
                 Text("Gooya needs Microphone access to hear you.")
@@ -243,8 +258,8 @@ struct ShortcutsView: View {
         }
         Text("It is under Keyboard Shortcuts › Services › Text › Dictate with Gooya.").foregroundStyle(.secondary)
         Divider()
-        Toggle("Also use a single key", isOn: $model.singleKey).toggleStyle(.switch)
-        Text("Optional. Watching a key like fn in every app needs a broad permission: macOS would let Gooya control your whole Mac.")
+        Toggle("Use a single key", isOn: $model.singleKey).toggleStyle(.switch)
+        Text("Watching a key like fn in every app needs a broad permission: macOS would let Gooya control your whole Mac.")
             .foregroundStyle(.secondary)
         if model.singleKey { singleKey }
     }
@@ -297,7 +312,7 @@ struct LiveView: View {
                     Text("Press ⌘V to paste")
                 } else {
                     Text(model.usesSingleKey
-                        ? "\(model.tapToTalk ? "Tap" : "Release") \(model.talkKey.rawValue) to insert"
+                        ? "\(model.tapToTalk ? "Tap" : "Release") \(model.talkKey.rawValue) to finish"
                         : model.isTyping ? "Release to finish" : "\(DictationService.shortcut) to insert")
                     Spacer()
                     if !model.isTyping { Text("esc to cancel") }
