@@ -25,7 +25,10 @@ nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--text)}
 .hero{display:grid;grid-template-columns:minmax(0,600px) minmax(0,540px);justify-content:space-between;align-items:center;gap:48px;padding-block:clamp(48px,7vw,96px)}
 .lead{font-size:clamp(18px,1.7vw,22px);line-height:1.5;color:var(--muted);margin-top:24px;max-width:520px}
 .claims{font-size:clamp(18px,1.7vw,22px);font-weight:600;margin-top:24px}
-.claims em{font-style:normal;color:var(--red)}
+.claims a,.req a{text-underline-offset:4px;text-decoration-color:var(--muted)}
+.claims a{display:inline-block;font-size:17px;margin-inline-end:4px}
+.claims a:hover,.req a:hover{text-decoration-color:currentColor}
+.claims em{margin-inline-end:8px;font-style:normal;color:var(--red)}
 .cta{display:inline-flex;align-items:center;justify-content:center;min-height:56px;margin-top:32px;padding:0 32px;border-radius:12px;background:var(--red);color:#141416;font-size:19px;font-weight:700;text-decoration:none}
 .cta:hover{background:#FF6B78}
 .req{font-size:14px;color:var(--muted);margin-top:14px}
