@@ -46,7 +46,7 @@ The input method idea and several findings come from [nimbo](https://github.com/
 
 ## Features
 
-- 92 languages and variants, offline. English, Spanish, Italian and Portuguese are built in; the rest download on demand (30 to 40 MB per pack, checked by SHA-256).
+- 92 languages and variants, offline. English, Spanish, Italian and Portuguese are built in. Persian is **not** included: it and the other languages download on demand (30 to 40 MB per pack, checked by SHA-256).
 - Auto detects which of your languages you speak.
 - Keeps no history of what you say.
 - Live text under the menu bar icon while you talk.
