@@ -9,32 +9,25 @@ const examples = {
   fa: ['ساعت ده توی کافه می‌بینمت؟', 'سر راه برگشت قهوه بخرم.', 'کافه‌های دنج نزدیک من'],
   es: ['¿Nos vemos a las diez en el café?', 'Comprar café de camino a casa.', 'cafés tranquilos cerca']
 };
-let app = 0, language = fa ? 'fa' : 'en', input, timer;
-const drafts = new Map();
-const id = () => app + language;
+let app = 0, language = fa ? 'fa' : 'en', preview, timer;
 function stop() {
   clearTimeout(timer);
   replay.classList.remove('playing');
-  replay.lastChild.textContent = drafts.has(id()) ? (fa ? 'درج نمونه' : 'Insert') : (fa ? 'پخش دوباره' : 'Replay');
+  replay.lastChild.textContent = fa ? 'پخش دوباره' : 'Replay';
 }
 
-// Insert sample words at the selection, without recording audio or sending data.
 function play() {
   stop();
-  const edited = drafts.has(id());
-  if (!edited) input.value = '';
-  const words = examples[language][app].split(' ');
-  const before = input.value.slice(0, input.selectionStart);
-  const after = input.value.slice(input.selectionEnd);
+  const text = examples[language][app];
+  if (reduced.matches) {
+    preview.textContent = text;
+    return;
+  }
+  const words = text.split(' ');
   let index = 0;
   function next() {
-    const space = index || /\S$/.test(before) ? ' ' : '';
-    const chunk = reduced.matches ? words.join(' ') : words[index++];
-    const last = reduced.matches || index === words.length;
-    const text = space + chunk + (last && /^\S/.test(after) ? ' ' : '');
-    input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
-    if (edited) drafts.set(id(),input.value);
-    if (last) return stop();
+    preview.textContent = words.slice(0, ++index).join(' ');
+    if (index === words.length) return stop();
     timer = setTimeout(next, 175);
   }
   replay.classList.add('playing');
@@ -54,23 +47,16 @@ function show() {
   }
   field.dir = language === 'fa' ? 'rtl' : 'ltr';
   if (app === 2) field.append(apps[2].querySelector('svg').cloneNode(true));
-  input = document.createElement(app === 2 ? 'input' : 'textarea');
-  if (app === 2) input.type = 'search';
-  else input.rows = 1;
-  input.lang = language;
-  input.setAttribute('aria-label', apps[app].textContent + ' · ' + languages.find(el=>el.lang===language).textContent);
-  input.spellcheck = false;
-  field.append(input);
-  input.oninput = () => {drafts.set(id(),input.value);stop();};
-  input.onfocus = () => { cancelTour(); stop(); };
-  if (drafts.has(id())) input.value = drafts.get(id());
-  else play();
+  preview = document.createElement('p');
+  preview.lang = language;
+  field.append(preview);
+  play();
 }
 apps.forEach((button,i) => button.onclick = () => {app=i; show();});
 languages.forEach(button => button.onclick = () => {language=button.lang;show();});
 replay.onclick = play;
 
-// One short tour, then leave the first example editable. Any interaction takes over.
+// Stop the automatic tour when the visitor interacts.
 const tour = [];
 function cancelTour() { tour.forEach(clearTimeout); }
 for (const event of ['pointerdown','keydown','visibilitychange']) {

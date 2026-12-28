@@ -32,9 +32,7 @@ kbd{display:inline-block;border:1px solid #d4d4d1;box-shadow:0 2px 0 #dededa;bac
 .tabs button:hover,.languages button:hover{color:var(--accent)}
 .paper{background:white;border:1px solid var(--line);border-radius:24px;padding:clamp(16px,2.5vw,26px);box-shadow:0 18px 48px -20px #43372a21,0 3px 6px #30230806}
 .field{display:flex;align-items:center;min-height:clamp(82px,14svh,132px);padding-bottom:12px;gap:12px}
-.field input,.field textarea{color:var(--ink);font:500 clamp(22px,2.25vw,32px)/1.5 Vazirmatn,system-ui,sans-serif;letter-spacing:-.025em;caret-color:var(--accent);background:none;border:none;resize:none;min-width:0;width:100%;padding:0;outline:none}
-.field textarea{field-sizing:content;min-height:1.5em;max-height:4.5em}
-@supports not (field-sizing:content){.field textarea{height:3em}}
+.field p{color:var(--ink);font:500 clamp(22px,2.25vw,32px)/1.5 Vazirmatn,system-ui,sans-serif;letter-spacing:-.025em;text-align:start;min-width:0;width:100%}
 .field :lang(fa){letter-spacing:normal}
 .paper:focus-within{border-color:#b7b5af}
 .field svg{flex:none;color:#888;width:24px;height:24px}
@@ -90,7 +88,7 @@ html[dir=rtl] details{line-height:1.9}
  .tabs{gap:2px}.tabs button{font-size:13px;gap:4px;padding:9px}
  .tabs svg{width:16px}
  .paper{padding:14px;border-radius:18px}
- .field{min-height:100px}.field :is(textarea,input){font-size:20px}
+ .field{min-height:100px}.field p{font-size:20px}
  .controls{padding-top:12px}.languages{gap:0}
  .languages button,.replay{font-size:13px;padding:8px}
  .replay{min-width:0;gap:6px;padding-inline:12px}
