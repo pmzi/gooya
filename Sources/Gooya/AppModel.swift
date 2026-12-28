@@ -92,10 +92,6 @@ final class AppModel: ObservableObject {
     /// Whether the chosen tone changes text in `language`, which needs the whole text first.
     private func rewrites(_ language: String) -> Bool { hasTone && Cleanup.supports(language) }
 
-    static func names(_ languages: [String]) -> String {
-        languages.map { Catalog.shared.language($0)?.name ?? $0 }.formatted(.list(type: .and).locale(Locale(identifier: "en")))
-    }
-
     func setAuto(_ id: String, _ isOn: Bool) {
         let list = autoLanguages.filter { $0 != id } + (isOn ? [id] : [])
         // At least one must stay.

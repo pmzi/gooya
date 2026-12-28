@@ -118,7 +118,7 @@ struct HomeView: View {
             : "Words appear as you speak. Release to finish."))
             .foregroundStyle(.secondary)
         if model.hasTone, !model.uneditedLanguages.isEmpty {
-            InfoBox { Text("The \(model.tone.rawValue) tone doesn't work for \(AppModel.names(model.uneditedLanguages)). It is typed as you speak.") }
+            InfoBox { Text("Languages that Apple's model doesn't support are typed as spoken.") }
         }
         if model.input != .ready {
             InfoBox {
@@ -236,13 +236,7 @@ struct CleanupView: View {
     var body: some View {
         Title("Cleanup")
         Text("Uses Apple's on-device model. Your words never leave this Mac.").foregroundStyle(.secondary)
-        let unedited = model.uneditedLanguages
-        if !unedited.isEmpty {
-            InfoBox {
-                Text("Doesn't work for \(AppModel.names(unedited))").font(.headline)
-                Text("Apple's model doesn't support it, so the text is typed exactly as spoken.").foregroundStyle(.secondary)
-            }
-        }
+        InfoBox { Text("Only works for languages that Apple's model supports. Others are typed as spoken.") }
         Group {
             Toggle("Remove filler words", isOn: $model.removeFillers).toggleStyle(.switch)
             Text("Rewrite tone").font(.headline)
