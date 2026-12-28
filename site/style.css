@@ -1,7 +1,15 @@
+/* Vazirmatn variable, Arabic script subset from @fontsource-variable/vazirmatn 6.0.1 */
+@font-face{
+  font-family:Vazirmatn;
+  src:url("fonts/vazirmatn.woff2") format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+  unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF;
+}
 :root{--bg:#0E0E10;--alt:#131315;--card:#17171A;--line:#2A2A2E;--rule:#1F1F23;--text:#F4F4F5;--muted:#A1A1AA;--red:#FF4757;--tint:#22151A;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--text);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font:17px/1.55 Vazirmatn,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 [hidden]{display:none!important}
 a{color:inherit}
 img,video{display:block;max-width:100%}
@@ -124,13 +132,14 @@ footer strong{color:var(--text)}
 
 .locale{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:16px;border:1px solid var(--line);border-radius:12px;text-decoration:none;font-size:16px;font-weight:600}
 .locale:hover{border-color:var(--muted)}
-html[dir=rtl] body{font-family:"SF Arabic","Geeza Pro",Tahoma,Arial,sans-serif;line-height:1.9}
+html[dir=rtl] .req{text-wrap:balance}
+html[dir=rtl] body{font-family:Vazirmatn,"SF Arabic","Geeza Pro",Tahoma,Arial,sans-serif;line-height:1.9}
 html[dir=rtl] :is(h1,h2,.count b){letter-spacing:normal;line-height:1.35}
-html[dir=rtl] h1{font-size:clamp(36px,11vw,78px)}
+html[dir=rtl] h1{font-weight:850;font-size:clamp(36px,11vw,78px)}
 html[dir=rtl] :is(.lead,.note){line-height:1.9}
 html[dir=rtl] .steps li::before{content:counter(s,persian)}
 html[dir=rtl] .first ol{list-style-type:persian}
-html[dir=rtl] .demo{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;line-height:1.55}
+html[dir=rtl] .demo{font-family:Vazirmatn,-apple-system,BlinkMacSystemFont,Arial,sans-serif;line-height:1.55}
 @media (min-width:961px){html[dir=rtl] h1{font-size:min(6.4vw,78px)}}
 @media (max-width:800px){nav{display:none}}
 @media (max-width:960px){
