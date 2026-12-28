@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'scripts/download.js'
+      - 'releases/**'
       - 'scripts/build-site.sh'
       - 'wrangler.jsonc'
       - '.github/workflows/site.yml'

@@ -5,7 +5,8 @@ out=build/website
 mkdir -p "$out/gooya"
 rsync -a --delete --exclude='.DS_Store' --exclude='/download/' site/ "$out/gooya/"
 # Workers Static Assets has a 25 MiB per-file limit.
-cat > "$out/_redirects" <<'RULES'
-/gooya/download/Gooya-0.1.0.dmg https://raw.githubusercontent.com/pmzi/pmzi.dev/main/downloads/gooya/Gooya-0.1.0.dmg 302
-RULES
+mkdir -p "$out/parts"
+rm -f "$out/_redirects"
+split -b 20971520 releases/Gooya-0.1.0.dmg "$out/parts/Gooya-0.1.0.dmg."
+printf '{"size":%d}\n' "$(wc -c < releases/Gooya-0.1.0.dmg)" > build/installer.json
 echo -e '/gooya/*\n  X-Gooya-Site: gooya' > "$out/_headers"
