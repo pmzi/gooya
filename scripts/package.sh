@@ -1,11 +1,12 @@
 #!/bin/sh
-# Builds build/Gooya-<version>.dmg from build/Gooya.app. Run scripts/build.sh first.
+# Builds <folder>/Gooya-<version>.dmg from <folder>/Gooya.app (default: build). Run scripts/build.sh first.
 set -eu
 cd "$(dirname "$0")/.."
-APP=build/Gooya.app
+OUT=${OUT:-build}
+APP=$OUT/Gooya.app
 codesign --verify --deep --strict "$APP"
 VERSION=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")
-DMG=build/Gooya-$VERSION.dmg
+DMG=$OUT/Gooya-$VERSION.dmg
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 ditto "$APP" "$STAGE/Gooya.app"

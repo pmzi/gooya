@@ -21,9 +21,18 @@ Click into a text field, hold **Right ⌘** (or Right ⌥, Right ⌃, Caps Lock;
 
 Gooya needs Microphone access, and your consent to its input method: click **Set Up…** on Home, then **Allow**. Apps that were open before may need to be reopened once.
 
+## Unsigned build
+
+```sh
+SIGN=- OUT=build/release ./scripts/build.sh
+OUT=build/release ./scripts/package.sh
+```
+
+This DMG is ad-hoc signed and not notarized, so macOS blocks the first launch: open Gooya once, then choose **Open Anyway** under System Settings, Privacy & Security. Without a signing team, the input method recognizes the app by a code hash that the app records in `~/Library/Application Support/Gooya`. Another program running as you could overwrite that record, so a signed build is safer.
+
 ## How text gets in
 
-Gooya installs a hidden palette input method in `~/Library/Input Methods`, the same kind Apple's Dictation uses. It stays selected next to your keyboard layout and inserts text into the focused field of any app, without the clipboard and without System & App Protection Override. macOS warns that an input method can access what you type. This one never receives keys; it only checks the cursor position and text length to see whether words arrived. The app and the input method check each other's code signature, so building without a signing identity leaves only the fallback below.
+Gooya installs a hidden palette input method in `~/Library/Input Methods`, the same kind Apple's Dictation uses. It stays selected next to your keyboard layout and inserts text into the focused field of any app, without the clipboard and without System & App Protection Override. macOS warns that an input method can access what you type. This one never receives keys; it only checks the cursor position and text length to see whether words arrived. The app and the input method check each other's code signature.
 
 Until the input method is set up, Gooya falls back to a macOS Service, which does not work in every app (Telegram and WhatsApp have none).
 
@@ -56,5 +65,4 @@ $G --clean "um, can we, uh, meet Friday?" en Official
 
 - Live words cannot be corrected after they are inserted. When a tone is on, the text is inserted on release instead, from a more accurate full pass.
 - Cleanup works only in the languages Apple's model supports. Persian is not one of them, so it is inserted as spoken.
-- The DMG is signed for development and not notarized, so macOS blocks it on other Macs.
 - TinyASR is GPL-3.0. Settle Gooya's license before distributing it.

@@ -101,14 +101,22 @@ public enum InputLink {
         return data
     }
 
-    /// Whether the other end is signed by the same team, has the identifier `id`, and has the hardened
-    /// runtime, which keeps other programs from loading code into it.
+    /// Whether the other end is the Gooya program with the identifier `id`, with the hardened runtime, which
+    /// keeps other programs from loading code into it. A signed build asks for the same team. A build without
+    /// one asks for the exact code that `expected` names.
     private static func isTrusted(_ socket: Int32, as id: String) -> Bool {
         var token = audit_token_t(), size = socklen_t(MemoryLayout<audit_token_t>.size)
-        guard let team, getsockopt(socket, SOL_LOCAL, LOCAL_PEERTOKEN, &token, &size) == 0 else { return false }
+        guard getsockopt(socket, SOL_LOCAL, LOCAL_PEERTOKEN, &token, &size) == 0 else { return false }
         let attributes = [kSecGuestAttributeAudit: Data(bytes: &token, count: Int(size))] as CFDictionary
         var code: SecCode?, requirement: SecRequirement?
-        let rule = "anchor apple generic and identifier \"\(id)\" and certificate leaf[subject.OU] = \"\(team)\""
+        let rule: String
+        if let team {
+            rule = "anchor apple generic and identifier \"\(id)\" and certificate leaf[subject.OU] = \"\(team)\""
+        } else if let hash = expected(id) {
+            rule = "identifier \"\(id)\" and cdhash H\"\(hash)\""
+        } else {
+            return false
+        }
         guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess, let code,
               SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess,
               SecCodeCheckValidity(code, [], requirement) == errSecSuccess else { return false }
@@ -116,17 +124,51 @@ public enum InputLink {
         return SecCodeSignatureFlags(rawValue: flags).contains(.runtime)
     }
 
-    private static let team: String? = {
+    /// Where the app records its own code hash, for the input method of a build without a team.
+    private static var pin: URL { URL.applicationSupportDirectory.appending(path: "Gooya/trusted-app") }
+
+    /// The app reads the hash of the input method inside its own sealed bundle. The input method reads the
+    /// hash the app recorded, which another program of the same user could overwrite, as it could replace
+    /// the input method itself.
+    private static func expected(_ id: String) -> String? {
+        if id == appID { return (try? String(contentsOf: pin, encoding: .utf8)).flatMap { isHash($0) ? $0 : nil } }
+        var file: SecStaticCode?
+        let bundled = Bundle.main.bundleURL.appending(path: "Contents/Library/Input Methods/GooyaInput.app")
+        guard SecStaticCodeCreateWithPath(bundled as CFURL, [], &file) == errSecSuccess, let file else { return nil }
+        return hash(information(file))
+    }
+
+    /// Lets the input method of a build without a team recognize this app. Signed builds don't need it.
+    public static func trustThisApp() {
+        guard team == nil, let hash = hash(own) else { return }
+        try? FileManager.default.createDirectory(at: pin.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data(hash.utf8).write(to: pin, options: .atomic)
+    }
+
+    private static func isHash(_ text: String) -> Bool { text.count == 40 && text.allSatisfy(\.isHexDigit) }
+
+    private static func hash(_ information: [String: Any]?) -> String? {
+        (information?[kSecCodeInfoUnique as String] as? Data)?.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static var own: [String: Any]? {
         var code: SecCode?
         guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
-        return information(code)?[kSecCodeInfoTeamIdentifier as String] as? String
-    }()
+        return information(code)
+    }
 
-    private static func information(_ code: SecCode) -> [String: Any]? {
-        var file: SecStaticCode?, result: CFDictionary?
-        guard SecCodeCopyStaticCode(code, [], &file) == errSecSuccess, let file,
-              SecCodeCopySigningInformation(file, SecCSFlags(rawValue: kSecCSSigningInformation), &result) == errSecSuccess
+    private static let team: String? = own?[kSecCodeInfoTeamIdentifier as String] as? String
+
+    private static func information(_ code: SecStaticCode) -> [String: Any]? {
+        var result: CFDictionary?
+        guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &result) == errSecSuccess
         else { return nil }
         return result as? [String: Any]
+    }
+
+    private static func information(_ code: SecCode) -> [String: Any]? {
+        var file: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &file) == errSecSuccess, let file else { return nil }
+        return information(file)
     }
 }

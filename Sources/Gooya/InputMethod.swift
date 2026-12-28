@@ -33,6 +33,7 @@ enum InputMethod {
 
     /// Installs the input method and opens the system's question about it.
     static func setUp() async throws {
+        InputLink.trustThisApp()
         try copy()
         TISRegisterInputSource(installed as CFURL)
         // Rereads the list, as System Settings does after a change.
@@ -50,6 +51,7 @@ enum InputMethod {
 
     /// Replaces an installed input method from an earlier version.
     static func update() async throws {
+        InputLink.trustThisApp()
         guard status != .missing, !FileManager.default.contentsEqual(atPath: bundled.path, andPath: installed.path) else { return }
         let wasReady = status == .ready
         try copy()

@@ -1,9 +1,10 @@
 #!/bin/sh
 # Builds build/Gooya.app. Run scripts/setup.sh once first.
+# SIGN=- makes an ad-hoc signed build, which carries no developer identity. OUT changes the folder.
 set -eu
 cd "$(dirname "$0")/.."
 swift build -c release
-APP=build/Gooya.app
+APP=${OUT:-build}/Gooya.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/models"
 cp "$(swift build -c release --show-bin-path)/Gooya" "$APP/Contents/MacOS/"
@@ -16,7 +17,7 @@ cp vendor/models/* "$APP/Contents/Resources/models/"
 cp Resources/catalog.json Resources/menubar.svg Resources/AppIcon.icns "$APP/Contents/Resources/"
 # A stable identity keeps the Microphone grant across rebuilds. The app and its input method only talk to
 # each other when the same team signed both, with the hardened runtime.
-IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
+IDENTITY=${SIGN:-$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')}
 codesign --force --options runtime --sign "${IDENTITY:--}" "$INPUT"
 codesign --force --options runtime --entitlements Resources/Gooya.entitlements --sign "${IDENTITY:--}" "$APP"
 echo "Built $APP"
