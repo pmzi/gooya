@@ -1,0 +1,7 @@
+vendor/
+.build/
+build/
+*.tzf
+*.onnx
+.DS_Store
+Sources/CTinyASR/tinyasr.h
