@@ -16,7 +16,8 @@
     <key>NSMenuItem</key><dict><key>default</key><string>Dictate with Gooya</string></dict>
     <!-- Option-Command-Space -->
     <key>NSKeyEquivalent</key><dict><key>default</key><string>~@ </string></dict>
-    <key>NSReturnTypes</key><array><string>NSStringPboardType</string><string>public.utf8-plain-text</string></array>
+    <!-- Gooya only returns text. Telegram refuses services that do not offer an image, but takes their text. -->
+    <key>NSReturnTypes</key><array><string>NSStringPboardType</string><string>public.utf8-plain-text</string><string>public.tiff</string></array>
     <key>NSTimeout</key><string>120000</string>
     <key>NSRequiredContext</key><dict/>
   </dict><dict>
@@ -24,7 +25,7 @@
     <key>NSMessage</key><string>dictate</string>
     <key>NSPortName</key><string>Gooya</string>
     <key>NSMenuItem</key><dict><key>default</key><string>Dictate with Gooya (single key)</string></dict>
-    <key>NSReturnTypes</key><array><string>NSStringPboardType</string><string>public.utf8-plain-text</string></array>
+    <key>NSReturnTypes</key><array><string>NSStringPboardType</string><string>public.utf8-plain-text</string><string>public.tiff</string></array>
     <key>NSTimeout</key><string>120000</string>
     <key>NSRequiredContext</key><dict/>
   </dict></array>
