@@ -35,6 +35,16 @@ struct RootView: View {
                     .padding(.horizontal, 14)
                     .padding(.bottom, 8)
                 }
+                .safeAreaInset(edge: .bottom) {
+                    HStack {
+                        Link("GitHub", destination: URL(string: "https://github.com/pmzi/gooya")!)
+                        Spacer()
+                        Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.callout)
+                    .padding(14)
+                }
         } detail: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -259,14 +269,64 @@ struct ShortcutsView: View {
                 .foregroundStyle(.secondary)
         }
         Divider()
-        Text("\(DictationService.shortcut) always works too.").font(.headline)
-        Button("Change shortcut…") {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts")!)
+        HStack {
+            Text("Shortcut").font(.headline)
+            Spacer()
+            if model.input != .ready {
+                Text(model.shortcutName).foregroundStyle(.secondary)
+            } else {
+                if model.shortcut != .standard, !model.isRecordingShortcut {
+                    Button("Reset") {
+                        model.shortcut = .standard
+                        model.onShortcut()
+                    }
+                    .tint(.primary)
+                }
+                ShortcutRecorder(model: model)
+            }
         }
-        .tint(.primary)
-        Text("It is under Keyboard Shortcuts › Services › Text › Dictate with Gooya.").foregroundStyle(.secondary)
+        Text(model.input == .ready
+            ? "Works the same way\(model.singleKey ? ", next to \(model.talkKey.rawValue)" : ""). Click it and press the new keys."
+            : "Finish the setup on Home to change it.")
+            .foregroundStyle(.secondary)
             .onChange(of: model.singleKey) { model.applySingleKey() }
             .onChange(of: model.talkKey) { model.applySingleKey() }
+    }
+}
+
+/// Shows the shortcut, and records a new one after a click. Escape cancels.
+private struct ShortcutRecorder: View {
+    @ObservedObject var model: AppModel
+    @State private var monitor: Any?
+
+    var body: some View {
+        Button(model.isRecordingShortcut ? "Press keys…" : model.shortcut.name) {
+            model.isRecordingShortcut ? stop() : start()
+        }
+        .tint(model.isRecordingShortcut ? .gooyaRed : .primary)
+        .onDisappear(perform: stop)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in stop() }
+    }
+
+    private func start() {
+        model.isRecordingShortcut = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 {
+                stop()
+            } else if let shortcut = Shortcut(event) {
+                model.shortcut = shortcut
+                stop()
+            } else {
+                NSSound.beep()
+            }
+            return nil
+        }
+    }
+
+    private func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        if model.isRecordingShortcut { model.isRecordingShortcut = false }
     }
 }
 

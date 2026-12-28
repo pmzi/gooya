@@ -12,7 +12,7 @@ Needs Xcode and Rust, on Apple Silicon.
 open build/Gooya.app
 ```
 
-Click into a text field, hold **Right ⌘** (or Right ⌥, Right ⌃, Caps Lock; see the Shortcuts page) or **⌥⌘Space**, and talk. Release to finish; Escape cancels.
+Click into a text field, hold **Right ⌘** (or Right ⌥, Right ⌃, Caps Lock; see the Shortcuts page) or **⌥⌘Space**, and talk. You can record another shortcut on the Shortcuts page. Release to finish; Escape cancels.
 
 Gooya needs Microphone access, and your consent to its input method: click **Set Up…** on Home, then **Allow**. Apps that were open before may need to be reopened once.
 

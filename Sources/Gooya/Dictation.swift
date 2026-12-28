@@ -19,6 +19,7 @@ final class Dictation {
         keys = [(kVK_F18, 0), (kVK_Space, cmdKey | optionKey)].map { code, modifiers in
             HotKey(code, modifiers: modifiers) { [weak self] in self?.press() } onRelease: { [weak self] in self?.release() }
         }
+        applyShortcut()
         model.onWords = { [weak self] in
             guard let self, self.isHeld, self.model.hasTyped else { return }
             self.insert(self.model.takeTyped())
@@ -26,7 +27,18 @@ final class Dictation {
     }
 
     var isEnabled = false {
-        didSet { keys.forEach { $0.isEnabled = isEnabled } }
+        didSet {
+            keys[0].isEnabled = isEnabled
+            applyShortcut()
+        }
+    }
+
+    /// Uses the chosen shortcut, or none while the user records a new one.
+    func applyShortcut() {
+        let key = keys[1]
+        key.isEnabled = false
+        (key.code, key.modifiers) = (model.shortcut.code, model.shortcut.modifiers)
+        key.isEnabled = isEnabled && !model.isRecordingShortcut
     }
 
     private func press() {

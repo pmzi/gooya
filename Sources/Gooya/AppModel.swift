@@ -40,6 +40,8 @@ final class AppModel: ObservableObject {
     @AppStorage("talkKey") var talkKey = TalkKey.rightCommand
     /// Talk with one remapped key, besides the shortcut.
     @AppStorage("singleKey") var singleKey = true
+    @AppStorage("shortcut") var shortcut = Shortcut.standard
+    @Published var isRecordingShortcut = false { didSet { onShortcut() } }
     /// A device UID, or empty for the system default.
     @AppStorage("microphone") var micID = ""
 
@@ -57,6 +59,7 @@ final class AppModel: ObservableObject {
     /// New words are available from `takeTyped`.
     var onWords: () -> Void = {}
     var onInput: (Bool) -> Void = { _ in }
+    var onShortcut: () -> Void = {}
     /// Dictation could not start because a permission is missing.
     var onBlocked: () -> Void = {}
 
@@ -102,7 +105,10 @@ final class AppModel: ObservableObject {
     }
 
     /// What to hold.
-    var keyName: String { singleKey ? talkKey.rawValue : DictationService.shortcut }
+    var keyName: String { singleKey ? talkKey.rawValue : shortcutName }
+
+    /// Without the input method, only the service's own shortcut works.
+    var shortcutName: String { input == .ready ? shortcut.name : DictationService.shortcut }
 
     func applySingleKey() { SingleKey.use(singleKey ? talkKey : nil) }
 

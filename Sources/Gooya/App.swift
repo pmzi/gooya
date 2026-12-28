@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.applySingleKey()
         model.onInput = { [weak self] ready in self?.dictation.isEnabled = ready }
         dictation.isEnabled = model.input == .ready
+        model.onShortcut = { [weak self] in self?.dictation.applyShortcut() }
         Task {
             do { try await InputMethod.update() } catch { model.message = error.localizedDescription }
             model.refreshInput()
