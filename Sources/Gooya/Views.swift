@@ -54,7 +54,7 @@ struct RootView: View {
                     case .cleanup: CleanupView(model: model)
                     case .shortcuts: ShortcutsView(model: model)
                     }
-                    if let message = model.message { Text(message).foregroundStyle(Color.gooyaRed) }
+                    if let message = model.message { InfoBox { Text(message) } }
                 }
                 .padding(32)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,6 +88,22 @@ private struct Title: View {
     var body: some View { Text(text).font(.system(size: 28, weight: .bold)) }
 }
 
+/// Something the user should know: a soft box with a colored left edge.
+private struct InfoBox<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) { content }
+            .padding(.vertical, 12)
+            .padding(.leading, 17)
+            .padding(.trailing, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.gooyaRed.opacity(0.09))
+            .overlay(alignment: .leading) { Color.gooyaRed.frame(width: 3) }
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+}
+
 struct HomeView: View {
     @ObservedObject var model: AppModel
 
@@ -99,25 +115,26 @@ struct HomeView: View {
         }
         Text("Click into a text field first. " + (model.hasTone && model.editsAnyLanguage
             ? "The text appears when you release, because the \(model.tone.rawValue) tone rewrites all of it."
-                + (model.uneditedLanguages.isEmpty ? "" : " \(AppModel.names(model.uneditedLanguages)) can't be rewritten, so it appears as you speak.")
             : "Words appear as you speak. Release to finish."))
             .foregroundStyle(.secondary)
+        if model.hasTone, !model.uneditedLanguages.isEmpty {
+            InfoBox { Text("The \(model.tone.rawValue) tone doesn't work for \(AppModel.names(model.uneditedLanguages)). It is typed as you speak.") }
+        }
         if model.input != .ready {
-            VStack(alignment: .leading, spacing: 12) {
+            InfoBox {
                 Text("Type in every app").font(.headline)
                 Text("Some apps, such as Telegram and WhatsApp, only take text from an input method. Gooya has a hidden one. macOS will warn that it can access what you type; Gooya's only inserts your words and never receives your keys.")
                     .foregroundStyle(.secondary)
                 Button("Set Up…", action: model.setUpInput).buttonStyle(.borderedProminent)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
         }
         if !model.micAllowed {
-            HStack {
-                Text("Gooya needs Microphone access to hear you.")
-                Spacer()
-                Button("Allow…", action: Microphone.request).buttonStyle(.borderedProminent)
+            InfoBox {
+                HStack {
+                    Text("Gooya needs Microphone access to hear you.")
+                    Spacer()
+                    Button("Allow…", action: Microphone.request).buttonStyle(.borderedProminent)
+                }
             }
         }
         HStack(spacing: 16) {
@@ -221,8 +238,10 @@ struct CleanupView: View {
         Text("Uses Apple's on-device model. Your words never leave this Mac.").foregroundStyle(.secondary)
         let unedited = model.uneditedLanguages
         if !unedited.isEmpty {
-            Text("Doesn't work for \(AppModel.names(unedited)). Apple's model doesn't support it, so the text is typed exactly as spoken.")
-                .foregroundStyle(Color.gooyaRed)
+            InfoBox {
+                Text("Doesn't work for \(AppModel.names(unedited))").font(.headline)
+                Text("Apple's model doesn't support it, so the text is typed exactly as spoken.").foregroundStyle(.secondary)
+            }
         }
         Group {
             Toggle("Remove filler words", isOn: $model.removeFillers).toggleStyle(.switch)
@@ -266,8 +285,7 @@ struct ShortcutsView: View {
             }
             .fixedSize()
             .tint(.primary)
-            Text("\(model.talkKey.rawValue) stops doing its normal job while Gooya is open. Apps that were open when you first installed Gooya need to be reopened once.")
-                .foregroundStyle(.secondary)
+            InfoBox { Text("\(model.talkKey.rawValue) stops doing its normal job while Gooya is open. Apps that were open when you first installed Gooya need to be reopened once.") }
         }
         Divider()
         HStack {
