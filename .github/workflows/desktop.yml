@@ -32,6 +32,8 @@ jobs:
           mkdir -p package/Gooya/models
           cp desktop/target/release/gooya.exe LICENSE package/Gooya/
           cp vendor/models/* package/Gooya/models/
+          # The layout people get: models next to the program.
+          package/Gooya/gooya.exe --transcribe desktop/tests/en.wav en | grep -q "quarterly report"
       - uses: actions/upload-artifact@v4
         with:
           name: Gooya-windows-x64
@@ -60,6 +62,7 @@ jobs:
           mkdir -p package/Gooya/models
           cp desktop/target/release/gooya LICENSE package/Gooya/
           cp vendor/models/* package/Gooya/models/
+          package/Gooya/gooya --transcribe desktop/tests/en.wav en | grep -q "quarterly report"
           tar -czf Gooya-linux-x64.tar.gz -C package Gooya
       - uses: actions/upload-artifact@v4
         with:
