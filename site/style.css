@@ -17,7 +17,7 @@ header,nav,.brand,.watch,.cta,footer,.toggle,.tabs,.tabs button,.controls,.repla
 header,body>footer{width:min(91%,1140px);margin-inline:auto;justify-content:space-between}
 header{min-height:clamp(60px,9svh,90px)}
 .brand{font-size:24px;font-weight:750;letter-spacing:-.04em;gap:6px}
-nav{gap:clamp(14px,3vw,36px);font-weight:520;font-size:15px}
+nav{gap:clamp(14px,3vw,36px);font-weight:520;font-size:15px;white-space:nowrap}
 .watch{gap:5px}
 .locale{padding:4px 12px;border:1px solid #dddcd9;border-radius:20px}
 main{text-align:center;margin:auto;width:min(94%,960px);padding:18px 0;display:grid;justify-items:center;gap:clamp(20px,3.8svh,44px)}
@@ -96,5 +96,6 @@ html[dir=rtl] details{line-height:1.9}
  .cta{font-size:16px}
  body>footer{font-size:12px;min-height:48px}
 }
+@media(max-width:430px){nav a[href="https://github.com/pmzi/gooya"]{display:none}}
 @media(max-width:385px){.languages button{padding:7px 5px}.replay{padding-inline:8px}.tabs button{padding:7px}.wave i:nth-child(n+5){display:none}}
 @media(prefers-reduced-motion:reduce){.playing i{animation:none}}

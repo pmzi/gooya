@@ -11,6 +11,13 @@ Use `npx --yes wrangler@4.172.1 dev` and open `/gooya/`.
 To deploy manually, run `npx --yes wrangler@4.172.1 login` followed by
 `npx --yes wrangler@4.172.1 deploy`.
 
+`/gooya/transcribe/` turns a video or audio file into text in the browser. Its
+WebAssembly files are TinyASR's builds at the commit pinned in `scripts/setup.sh`,
+which copies them into `site/transcribe/`. The build copies `Resources/catalog.json`
+there; visitors download model packs from its pinned URLs. When changing the pinned
+commit, also update the two hashes in `site/transcribe/worker.js` and the source link
+in its `index.html`.
+
 For automatic deployments, configure the Gooya GitHub production environment
 with CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN. Scope the token to Workers
 Scripts Edit for the account and Zone Read and Workers Routes Edit for pmzi.dev.

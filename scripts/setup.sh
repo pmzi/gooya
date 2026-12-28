@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 REV=39021c5372df3d311c9968583c60331e03ab097b
 [ -d vendor/tinyasr ] || git clone https://github.com/dkaraush/tinyasr vendor/tinyasr
 git -C vendor/tinyasr checkout -q "$REV"
+# The website's transcription page serves TinyASR's own single-threaded WebAssembly builds from this commit.
+cp vendor/tinyasr/web/tinyasr.wasm vendor/tinyasr/web/tinyasr-relaxed.wasm site/transcribe/
+chmod 644 site/transcribe/*.wasm
 MACOSX_DEPLOYMENT_TARGET=14.0 cargo build --release --features c-api --manifest-path vendor/tinyasr/Cargo.toml
 rm -rf vendor/models
 mkdir -p vendor/lib vendor/models
