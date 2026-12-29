@@ -15,6 +15,8 @@ cp "$(swift build -c release --show-bin-path)/GooyaInput" "$INPUT/Contents/MacOS
 cp Resources/Input.plist "$INPUT/Contents/Info.plist"
 cp vendor/models/* "$APP/Contents/Resources/models/"
 cp Resources/catalog.json Resources/menubar.svg Resources/AppIcon.icns "$APP/Contents/Resources/"
+# The app shows what is new from its own release notes after an update.
+cp "releases/$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist).md" "$APP/Contents/Resources/changelog.md"
 # Debug symbols carry the paths of the folder the app was built in.
 strip -S "$APP/Contents/MacOS/Gooya" "$INPUT/Contents/MacOS/GooyaInput"
 # A stable identity keeps the Microphone grant across rebuilds. The app and its input method only talk to

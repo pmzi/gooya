@@ -113,6 +113,15 @@ struct HomeView: View {
             Spacer()
             LanguagePicker(model: model)
         }
+        if let update = model.update {
+            InfoBox {
+                HStack {
+                    Text("Gooya \(update.version) is available.")
+                    Spacer()
+                    Link("Download…", destination: update.page).buttonStyle(.borderedProminent)
+                }
+            }
+        }
         Text("Click into a text field first. " + (model.hasTone && model.editsAnyLanguage
             ? "The text appears when you release, because the \(model.tone.rawValue) tone rewrites all of it."
             : "Words appear as you speak. Release to finish."))
@@ -163,6 +172,11 @@ struct HomeView: View {
             }
         }
         if model.phase != .ready, !model.liveText.isEmpty { Text(model.liveText) }
+        Divider()
+        Toggle("Check for updates", isOn: $model.checksForUpdates).toggleStyle(.switch)
+            .onChange(of: model.checksForUpdates) { model.checkForUpdates() }
+        Text("Asks GitHub once a day whether there is a newer version. Nothing is installed for you.")
+            .foregroundStyle(.secondary)
     }
 
     private var status: String {

@@ -9,6 +9,8 @@ struct GooyaError: LocalizedError {
 struct Language: Identifiable, Hashable, Decodable {
     let id: String
     let name: String
+    /// The code the models know this language by, when it isn't the id.
+    let code: String?
 }
 
 /// One downloadable TinyASR model. Several languages can share it.
@@ -44,6 +46,9 @@ struct Catalog: Decodable {
     func language(_ id: String) -> Language? {
         packs.lazy.flatMap(\.languages).first { $0.id == id }
     }
+
+    /// What TinyASR and the language detector call the language `id`.
+    func code(_ id: String) -> String { language(id)?.code ?? id }
 
     var installedLanguages: [Language] { packs.filter(\.isInstalled).flatMap(\.languages) }
 

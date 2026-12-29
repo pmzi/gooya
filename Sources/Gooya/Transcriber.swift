@@ -101,10 +101,16 @@ actor Transcriber {
             guard tinylid_detect(detector, samples, samples.count, candidates, &code, code.count, &score) == 1 else { return nil }
             return (String(cString: code), score)
         }
-        guard let best = ask(candidates.joined(separator: ",")) else { return nil }
+        // The detector hears codes, not ids. Where two ids share a code, the plain one wins.
+        var ids: [String: String] = [:]
+        for id in candidates where ids[Catalog.shared.code(id)] == nil || Catalog.shared.code(id) == id {
+            ids[Catalog.shared.code(id)] = id
+        }
+        let codes = ids.keys.sorted()
+        guard let best = ask(codes.joined(separator: ",")) else { return nil }
         // Scores are low for short speech even when the choice is clear, so compare them with each other.
-        let total = candidates.reduce(Float(0)) { $0 + ($1 == best.language ? best.score : ask($1)?.score ?? 0) }
-        return Guess(language: best.language, share: total > 0 ? best.score / total : 0, speech: Double(speech) / 16_000)
+        let total = codes.reduce(Float(0)) { $0 + ($1 == best.language ? best.score : ask($1)?.score ?? 0) }
+        return Guess(language: ids[best.language] ?? best.language, share: total > 0 ? best.score / total : 0, speech: Double(speech) / 16_000)
     }
 
     // MARK: Live text
@@ -113,7 +119,7 @@ actor Transcriber {
         try load(language)
         endLive()
         var error = [CChar](repeating: 0, count: 512)
-        session = tinyasr_session_new(models, language, nil, 0, 0, &error, error.count)
+        session = tinyasr_session_new(models, Catalog.shared.code(language), nil, 0, 0, &error, error.count)
         guard session != nil else { throw GooyaError(String(cString: error)) }
         if !words.isEmpty { tinyasr_session_set_context(session, words.joined(separator: ", "), nil, nil, 0) }
     }
@@ -158,7 +164,7 @@ actor Transcriber {
     func transcribe(_ samples: [Float], language: String, words: [String]) throws -> String {
         try load(language)
         var error = [CChar](repeating: 0, count: 512)
-        guard let file = tinyasr_file_new(models, language, 0, &error, error.count) else {
+        guard let file = tinyasr_file_new(models, Catalog.shared.code(language), 0, &error, error.count) else {
             throw GooyaError(String(cString: error))
         }
         defer { tinyasr_file_free(file) }
