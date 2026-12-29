@@ -48,7 +48,7 @@ struct Live<'m> {
 
 impl<'m> Live<'m> {
     fn new(models: &'m tinyasr::Models, language: &str, custom: &[String]) -> Result<Self, String> {
-        let mut session = tinyasr::Session::new(models, language, Default::default())?;
+        let mut session = tinyasr::Session::new(models, catalog().code(language), Default::default())?;
         if !custom.is_empty() {
             let phrases: Vec<&str> = custom.iter().map(String::as_str).collect();
             session.set_context_phrases(&phrases, tinyasr::DEFAULT_CONTEXT_SCORE);
@@ -88,7 +88,7 @@ impl<'m> Live<'m> {
 
 /// Full-context pass over a whole recording.
 pub fn transcribe(models: &tinyasr::Models, samples: &[f32], language: &str, custom: &[String]) -> Result<Vec<Word>, String> {
-    let mut file = tinyasr::Transcription::new(models, language, tinyasr::DEFAULT_BEAM)?;
+    let mut file = tinyasr::Transcription::new(models, catalog().code(language), tinyasr::DEFAULT_BEAM)?;
     if !custom.is_empty() {
         let phrases: Vec<&str> = custom.iter().map(String::as_str).collect();
         file.set_context_phrases(&phrases, tinyasr::DEFAULT_CONTEXT_SCORE);
@@ -117,14 +117,24 @@ impl Detector {
 
     /// The likeliest of `candidates`, and whether that is clear enough to type words that can't be taken back.
     fn guess(&self, samples: &[f32], candidates: &[&str]) -> Option<(String, bool)> {
-        let (language, score) = self.0.detect(samples, candidates)?;
+        // The detector hears codes, not ids. Where two ids share a code, the plain one wins.
+        let mut ids = std::collections::BTreeMap::new();
+        for &id in candidates {
+            let code = catalog().code(id);
+            if !ids.contains_key(code) || code == id {
+                ids.insert(code, id);
+            }
+        }
+        let codes: Vec<&str> = ids.keys().copied().collect();
+        let (language, score) = self.0.detect(samples, &codes)?;
         let speech = self.0.speech(samples).map_or(0, |s| s.len()) as f32 / RATE as f32;
         // Scores are low for short speech even when the choice is clear, so compare them with each other.
-        let total: f32 = candidates
+        let total: f32 = codes
             .iter()
             .map(|c| if *c == language { score } else { self.0.detect(samples, &[c]).map_or(0.0, |g| g.1) })
             .sum();
         let share = if total > 0.0 { score / total } else { 0.0 };
+        let language = ids.get(language.as_str()).map_or_else(|| language.clone(), |id| id.to_string());
         Some((language, speech >= 3.0 || speech >= 1.2 && share >= 0.85))
     }
 }

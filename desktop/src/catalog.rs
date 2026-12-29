@@ -9,6 +9,8 @@ use std::path::PathBuf;
 pub struct Language {
     pub id: String,
     pub name: String,
+    /// The code the models know this language by, when it isn't the id.
+    pub code: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -86,6 +88,11 @@ impl Pack {
 impl Catalog {
     pub fn pack_for(&self, language: &str) -> Option<&Pack> {
         self.packs.iter().find(|p| p.languages.iter().any(|l| l.id == language))
+    }
+
+    /// What TinyASR and the language detector call the language `id`.
+    pub fn code<'a>(&'a self, id: &'a str) -> &'a str {
+        self.packs.iter().flat_map(|p| &p.languages).find(|l| l.id == id).and_then(|l| l.code.as_deref()).unwrap_or(id)
     }
 
     pub fn installed_languages(&self) -> Vec<&Language> {
