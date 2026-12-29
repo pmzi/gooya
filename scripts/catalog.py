@@ -10,6 +10,7 @@ REV = "39021c5372df3d311c9968583c60331e03ab097b"
 PACKS = {
     "en-es-it-pt": {"en": "English", "es": "Spanish", "it": "Italian", "pt": "Portuguese"},
     "fa": {"fa": "Persian"},
+    "en-fa": {"fa-en": "Persian + English"},
     "ar": {"ar": "Arabic", "ar-EG": "Arabic (Egypt)", "ar-Levantine": "Arabic (Levant)", "ar-Gulf": "Arabic (Gulf)",
            "ar-IQ": "Arabic (Iraq)", "ar-MA": "Arabic (Morocco)", "ar-DZ": "Arabic (Algeria)",
            "ar-TN": "Arabic (Tunisia)", "ar-LY": "Arabic (Libya)", "ar-SD": "Arabic (Sudan)",
@@ -38,11 +39,15 @@ PACKS = {
     "zh": {"zh-Hans": "Chinese (Simplified)", "zh-Hant": "Chinese (Traditional)"},
 }
 
+# Entries that run a model code another entry already uses as its id.
+CODES = {"fa-en": "fa"}
+
 packs = []
 for name, languages in PACKS.items():
     data = (MODELS / f"{name}.tzf.gz").read_bytes()
     packs.append({"id": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-                  "languages": [{"id": code, "name": label} for code, label in languages.items()]})
+                  "languages": [{"id": code, "name": label, **({"code": CODES[code]} if code in CODES else {})}
+                                for code, label in languages.items()]})
 catalog = {"baseURL": f"https://raw.githubusercontent.com/dkaraush/tinyasr/{REV}/models/", "packs": packs}
 (ROOT / "Resources/catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n")
 print(len(packs), "packs,", sum(len(p["languages"]) for p in packs), "languages")

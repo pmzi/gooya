@@ -36,6 +36,18 @@
    ]
   },
   {
+   "id": "en-fa",
+   "bytes": 30111631,
+   "sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
+   "languages": [
+    {
+     "id": "fa-en",
+     "name": "Persian + English",
+     "code": "fa"
+    }
+   ]
+  },
+  {
    "id": "ar",
    "bytes": 31288207,
    "sha256": "5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4",

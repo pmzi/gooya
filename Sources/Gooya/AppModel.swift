@@ -29,6 +29,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var isHeld = false
     @Published var installed = Catalog.shared.installedLanguages
     @Published var installing: Set<String> = []
+    /// A newer release, once a check has found one.
+    @Published private(set) var update: Update? { didSet { onUpdate(update) } }
+    @AppStorage("checkForUpdates") var checksForUpdates = true
+    /// The newest version the user has been asked about.
+    @AppStorage("promptedVersion") var promptedVersion = ""
+    @AppStorage("seenVersion") private var seenVersion = ""
+    private var nextUpdateCheck = Date.distantPast
 
     @AppStorage("language") var languageID = "en"
     /// The languages Auto chooses between, separated by commas. Empty means those the Mac is set to.
@@ -60,6 +67,7 @@ final class AppModel: ObservableObject {
     var onWords: () -> Void = {}
     var onInput: (Bool) -> Void = { _ in }
     var onShortcut: () -> Void = {}
+    var onUpdate: (Update?) -> Void = { _ in }
     /// Dictation could not start because a permission is missing.
     var onBlocked: () -> Void = {}
 
@@ -348,6 +356,40 @@ final class AppModel: ObservableObject {
     private func set(_ new: Phase) {
         phase = new
         onPhase(new)
+    }
+
+    // MARK: Updates
+
+    /// Checks at launch and then once a day. A failed check stays silent and is tried again in an hour.
+    func checkForUpdates() {
+        guard checksForUpdates else {
+            if update != nil { update = nil }
+            nextUpdateCheck = .distantPast
+            return
+        }
+        guard Date() >= nextUpdateCheck else { return }
+        nextUpdateCheck = Date() + 86_400
+        Task {
+            do {
+                let found = try await Update.check(current: Update.installedVersion)
+                if checksForUpdates { update = found }
+            } catch {
+                NSLog("Update check failed: \(error)")
+                nextUpdateCheck = Date() + 3_600
+            }
+        }
+    }
+
+    /// What is new, on the first launch after an update and only then. A new install has nothing to compare with.
+    func takeChangelog() -> String? {
+        let version = Update.installedVersion
+        // Versions before 1.0.0 recorded no version, but anyone who used one has these.
+        let usedBefore = !seenVersion.isEmpty || inputSince > 0 || UserDefaults.standard.object(forKey: "history") != nil
+        guard seenVersion != version else { return nil }
+        seenVersion = version
+        guard usedBefore, let url = Bundle.main.url(forResource: "changelog", withExtension: "md"),
+              let notes = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return Update.changes(in: notes)
     }
 
     // MARK: Languages

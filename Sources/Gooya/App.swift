@@ -9,9 +9,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var dictation = Dictation(model: model)
     private lazy var escape = HotKey(kVK_Escape) { [weak self] in self?.model.cancel() }
     private let stopItem = NSMenuItem(title: "Stop and Copy Text", action: #selector(stop), keyEquivalent: "")
+    private let updateItem = NSMenuItem(title: "", action: #selector(showUpdate), keyEquivalent: "")
     private var statusItem: NSStatusItem!
     private let terminated = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
     private var window: NSWindow?
+    private var isPrompting = false
+    private var whatsNew: NSWindow?
     private var livePanel: NSPanel!
     private var levels = [Float](repeating: 0, count: 14)
 
@@ -30,6 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stopItem.target = self
         stopItem.isHidden = true
         menu.addItem(stopItem)
+        updateItem.target = self
+        updateItem.isHidden = true
+        menu.addItem(updateItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Gooya", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
@@ -42,9 +48,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.stopItem.isHidden = phase != .listening
         }
         model.onBlocked = { [weak self] in self?.open() }
+        model.onUpdate = { [weak self] update in
+            self?.updateItem.title = update.map { "Update to \($0.version)…" } ?? ""
+            self?.updateItem.isHidden = update == nil
+        }
+        model.checkForUpdates()
         draw(.ready, 0)
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.refreshSystemState() }
+            MainActor.assumeIsolated {
+                self?.model.refreshSystemState()
+                self?.model.checkForUpdates()
+                self?.promptForUpdate()
+            }
         }
         NSApp.mainMenu = makeMainMenu()
         NSApp.servicesProvider = service
@@ -68,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.refreshSystemState()
         AVCaptureDevice.requestAccess(for: .audio) { _ in }
         open()
+        showChangelog()
     }
 
     func applicationWillTerminate(_ notification: Notification) { SingleKey.use(nil) }
@@ -131,6 +147,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !livePanel.isVisible else { return }
         livePanel.setFrameTopLeftPoint(NSPoint(x: x, y: bar.frame.minY - 6))
         livePanel.orderFrontRegardless()
+    }
+
+    @objc private func showUpdate() {
+        if let page = model.update?.page { NSWorkspace.shared.open(page) }
+    }
+
+    /// Asks once per version, and waits while the user is dictating.
+    private func promptForUpdate() {
+        guard let update = model.update, update.version != model.promptedVersion, model.phase == .ready, !isPrompting else { return }
+        alert("Gooya \(update.version) is available",
+              "You have \(Update.installedVersion). Download the new version and drag it to Applications.",
+              buttons: ["Download", "Later"]) { [weak self] choice in
+            if choice == .alertFirstButtonReturn { NSWorkspace.shared.open(update.page) }
+            self?.model.promptedVersion = update.version
+        }
+    }
+
+    private func showChangelog() {
+        guard let changes = model.takeChangelog() else { return }
+        let view = WhatsNewView(version: Update.installedVersion, changes: changes) { [weak self] in self?.whatsNew?.close() }
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.title = "What's New"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.isReleasedWhenClosed = false
+        window.center()
+        whatsNew = window
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    private func alert(_ title: String, _ text: String, buttons: [String],
+                       then: @escaping @MainActor (NSApplication.ModalResponse) -> Void = { _ in }) {
+        isPrompting = true
+        // A modal alert started from a dispatch block would stall the main queue until it closes.
+        RunLoop.main.perform { [weak self] in
+            MainActor.assumeIsolated {
+                let alert = NSAlert()
+                alert.messageText = title
+                alert.informativeText = text
+                buttons.forEach { alert.addButton(withTitle: $0) }
+                NSApp.activate(ignoringOtherApps: true)
+                then(alert.runModal())
+                self?.isPrompting = false
+            }
+        }
     }
 
     /// For when the user left the text field, where the shortcut can't reach Gooya.

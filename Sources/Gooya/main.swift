@@ -5,6 +5,8 @@ import AppKit
 ///   Gooya --transcribe file.wav language|auto [custom words...]
 ///   Gooya --clean "text" language [tone] [custom tone]
 ///   Gooya --install language
+///   Gooya --check-update current-version
+///   Gooya --changelog notes.md
 func runCommand(_ arguments: [String]) async throws {
     switch arguments[0] {
     case "--transcribe":
@@ -37,6 +39,10 @@ func runCommand(_ arguments: [String]) async throws {
         let tone = arguments.count > 3 ? Tone(rawValue: arguments[3]) ?? .spoken : .spoken
         let options = CleanupOptions(tone: tone, customTone: arguments.count > 4 ? arguments[4] : "")
         print(await Cleanup.apply(arguments[1], language: arguments[2], options: options))
+    case "--check-update":
+        print(try await Update.check(current: arguments[1]).map { "\($0.version) \($0.page)" } ?? "up to date")
+    case "--changelog":
+        print(Update.changes(in: try String(contentsOfFile: arguments[1], encoding: .utf8)) ?? "nothing")
     case "--install":
         guard let pack = Catalog.shared.pack(for: arguments[1]) else { throw GooyaError("Unknown language") }
         try await Catalog.shared.install(pack)

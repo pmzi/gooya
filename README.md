@@ -46,7 +46,8 @@ The input method idea and several findings come from [nimbo](https://github.com/
 
 ## Features
 
-- 92 languages and variants, offline. English, Spanish, Italian and Portuguese are built in; the rest download on demand (30 to 40 MB per pack, checked by SHA-256).
+- Asks you to download when a newer version is out. It asks GitHub once a day, never installs anything, and can be turned off on Home.
+- 93 languages and variants, offline. English, Spanish, Italian and Portuguese are built in; the rest download on demand (30 to 40 MB per pack, checked by SHA-256).
 - Auto detects which of your languages you speak.
 - Keeps no history of what you say.
 - Live text under the menu bar icon while you talk.
