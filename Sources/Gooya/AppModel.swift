@@ -16,6 +16,12 @@ enum Phase { case ready, listening, working, notice }
 final class AppModel: ObservableObject {
     static let auto = "auto"
 
+    /// `-page Cleanup` on the command line opens that page.
+    @Published var page = Page(rawValue: UserDefaults.standard.string(forKey: "page") ?? "") ?? .home
+    @Published private(set) var stats = Stats.load()
+    @Published var period = Period.today
+    /// Changes to play the recap again.
+    @Published var replay = 0
     @Published var phase = Phase.ready
     @Published var message: String?
     @Published private(set) var micAllowed = Microphone.isAllowed
@@ -281,6 +287,7 @@ final class AppModel: ObservableObject {
         set(.working)
         let words = words
         let options = CleanupOptions(removeFillers: removeFillers, tone: tone, customTone: customTone, words: words)
+        let seconds = Double(samples.count) / 16_000
         replyExpired = false
         Task {
             var result: String?
@@ -290,6 +297,7 @@ final class AppModel: ObservableObject {
                 // Part of the text is in the field already, so add only what is missing.
                 let rest = untyped + typer!.next(liveWords, final: true)
                 untyped = ""
+                count(typer!.inserted, language: typer!.language, seconds: seconds)
                 deliver(rest.isEmpty ? nil : rest, reply: replyExpired ? nil : reply)
                 await transcriber.unloadWhenIdle(after: 60)
                 return
@@ -305,7 +313,10 @@ final class AppModel: ObservableObject {
                     let raw = Transcriber.best(full: full, live: language == liveLanguage ? liveResult : "")
                     liveText = raw
                     let text = await Cleanup.apply(raw, language: language, options: options)
-                    if !text.isEmpty { result = text }
+                    if !text.isEmpty {
+                        result = text
+                        count(text, language: language, seconds: seconds)
+                    }
                 }
             } catch {
                 message = error.localizedDescription
@@ -313,6 +324,18 @@ final class AppModel: ObservableObject {
             deliver(result, reply: replyExpired ? nil : reply)
             await transcriber.unloadWhenIdle(after: 60)
         }
+    }
+
+    /// Adds a finished dictation to the stats. The text itself is not kept.
+    private func count(_ text: String, language: String, seconds: Double) {
+        stats.add(text, language: language, seconds: seconds)
+        stats.save()
+    }
+
+    func showToday() {
+        page = .stats
+        period = .today
+        replay += 1
     }
 
     private func deliver(_ text: String?, reply: ((String?) -> Void)?) {

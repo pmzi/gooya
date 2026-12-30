@@ -50,6 +50,7 @@ The input method idea and several findings come from [nimbo](https://github.com/
 - 93 languages and variants, offline. English, Spanish, Italian and Portuguese are built in. Persian is **not** included: it and the other languages download on demand (30 to 40 MB per pack, checked by SHA-256).
 - Auto detects which of your languages you speak.
 - Keeps no history of what you say.
+- Stats: an animated recap of your day that you can save as a picture or video. Gooya keeps only counts (words, dictations, talking time and languages per day), on your Mac.
 - Live text under the menu bar icon while you talk.
 - Filler removal, preset tones and a custom tone, with Apple's on-device model. Languages it doesn't support, such as Persian, are typed as spoken.
 - Custom words for names and jargon.

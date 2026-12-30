@@ -5,7 +5,7 @@ extension Color {
 }
 
 enum Page: String, CaseIterable, Identifiable {
-    case home = "Home", languages = "Languages", cleanup = "Cleanup", shortcuts = "Shortcuts"
+    case home = "Home", languages = "Languages", cleanup = "Cleanup", shortcuts = "Shortcuts", stats = "Stats"
     var id: String { rawValue }
     var symbol: String {
         switch self {
@@ -13,18 +13,17 @@ enum Page: String, CaseIterable, Identifiable {
         case .languages: "globe"
         case .cleanup: "sparkles"
         case .shortcuts: "keyboard"
+        case .stats: "chart.bar"
         }
     }
 }
 
 struct RootView: View {
     @ObservedObject var model: AppModel
-    /// `-page Cleanup` on the command line opens that page.
-    @State private var page = Page(rawValue: UserDefaults.standard.string(forKey: "page") ?? "") ?? .home
 
     var body: some View {
         NavigationSplitView {
-            List(Page.allCases, selection: Binding($page)) { Label($0.rawValue, systemImage: $0.symbol).tag($0).listItemTint(.gooyaRed) }
+            List(Page.allCases, selection: Binding($model.page)) { Label($0.rawValue, systemImage: $0.symbol).tag($0).listItemTint(.gooyaRed) }
                 .navigationSplitViewColumnWidth(200)
                 .safeAreaInset(edge: .top) {
                     HStack(spacing: 10) {
@@ -48,11 +47,12 @@ struct RootView: View {
         } detail: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    switch page {
+                    switch model.page {
                     case .home: HomeView(model: model)
                     case .languages: LanguagesView(model: model)
                     case .cleanup: CleanupView(model: model)
                     case .shortcuts: ShortcutsView(model: model)
+                    case .stats: StatsView(model: model)
                     }
                     if let message = model.message { InfoBox { Text(message) } }
                 }
@@ -82,7 +82,7 @@ struct LanguagePicker: View {
     }
 }
 
-private struct Title: View {
+struct Title: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(.system(size: 28, weight: .bold)) }

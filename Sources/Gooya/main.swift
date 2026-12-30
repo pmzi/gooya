@@ -7,6 +7,8 @@ import AppKit
 ///   Gooya --install language
 ///   Gooya --check-update current-version
 ///   Gooya --changelog notes.md
+///   Gooya --count-words "text"
+///   Gooya --recap words folder [time]   saves a sample recap as a video and picture, or one moment of it
 func runCommand(_ arguments: [String]) async throws {
     switch arguments[0] {
     case "--transcribe":
@@ -43,6 +45,20 @@ func runCommand(_ arguments: [String]) async throws {
         print(try await Update.check(current: arguments[1]).map { "\($0.version) \($0.page)" } ?? "up to date")
     case "--changelog":
         print(Update.changes(in: try String(contentsOfFile: arguments[1], encoding: .utf8)) ?? "nothing")
+    case "--count-words":
+        print(Stats.countWords(arguments[1]))
+    case "--recap":
+        guard arguments.count > 2, let words = Int(arguments[1]) else { throw GooyaError("Give a number of words and a folder") }
+        let stats = DayStats(words: words, dictations: words == 0 ? 0 : max(1, words / 25), seconds: Double(words) / 2.3,
+                             languages: words < 100 ? ["en": words] : ["en": words / 2, "fa": words - words / 2])
+        let recap = Recap(title: "Tuesday, December 29", stats: stats)
+        let folder = URL(fileURLWithPath: arguments[2])
+        if arguments.count > 3, let time = Double(arguments[3]) {
+            try await RecapExport.savePicture(recap, to: folder.appendingPathComponent("recap-\(words)-\(time).png"), time: time)
+        } else {
+            try await RecapExport.savePicture(recap, to: folder.appendingPathComponent("recap-\(words).png"))
+            try await RecapExport.saveVideo(recap, to: folder.appendingPathComponent("recap-\(words).mp4"))
+        }
     case "--install":
         guard let pack = Catalog.shared.pack(for: arguments[1]) else { throw GooyaError("Unknown language") }
         try await Catalog.shared.install(pack)
@@ -63,7 +79,8 @@ if arguments.count > 1, arguments[0].hasPrefix("--") {
             exit(1)
         }
     }
-    dispatchMain()
+    // Drawing the recap needs a run loop on the main thread, which `dispatchMain` does not give.
+    while true { RunLoop.main.run(mode: .default, before: .distantFuture) }
 } else {
     let app = NSApplication.shared
     let delegate = MainActor.assumeIsolated { AppDelegate() }

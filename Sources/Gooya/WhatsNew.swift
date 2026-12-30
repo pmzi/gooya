@@ -10,6 +10,7 @@ struct WhatsNewView: View {
     private static let symbols = [
         "Persian + English": "character.bubble", "Better rewrite tones": "wand.and.stars",
         "What's new": "gift", "Update notice": "arrow.down.circle",
+        "Stats": "chart.bar", "Export": "square.and.arrow.up", "Today's Recap": "moon.stars", "Private": "lock",
     ]
 
     /// "• Title: detail" lines. A line without a title is all detail.

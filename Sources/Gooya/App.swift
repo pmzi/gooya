@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.addItem(withTitle: "Open Gooya", action: #selector(open), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Today's Recap", action: #selector(showRecap), keyEquivalent: "").target = self
         stopItem.target = self
         stopItem.isHidden = true
         menu.addItem(stopItem)
@@ -198,6 +199,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// For when the user left the text field, where the shortcut can't reach Gooya.
     @objc private func stop() { model.finish() }
+
+    @objc private func showRecap() {
+        model.showToday()
+        open()
+    }
 
     @objc private func open() {
         if window == nil {
