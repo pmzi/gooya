@@ -75,7 +75,33 @@ dialog::backdrop{background:#191713bc}
 video{display:block;width:100%;max-height:75svh;border-radius:10px}
 .info{color:var(--ink);background:#fff;width:min(92%,620px);padding:52px 26px 18px;max-height:87svh}
 .info footer{padding-block:18px;justify-content:space-between;border-top:1px solid var(--line)}
-html[dir=rtl] :is(h1,.brand,.intro p){letter-spacing:normal}
+/* The face on the demo stands on the top edge of the paper. */
+.paper{position:relative}
+.perch{position:absolute;inset-inline-end:26px;bottom:calc(100% - 1px);width:96px;height:84px;cursor:pointer}
+.spit{position:absolute;left:0;top:0;height:7px;border-radius:4px;background:#ed4237;pointer-events:none}
+.recap{width:min(91%,960px);margin:clamp(48px,9svh,110px) auto clamp(56px,10svh,120px);display:grid;grid-template-columns:1fr minmax(0,440px);gap:clamp(32px,6vw,84px);align-items:center}
+h2{font-size:clamp(32px,4.4vw,50px);line-height:1.12;letter-spacing:-.045em;font-weight:630;text-wrap:balance}
+.recap-text p{margin:18px 0 34px;color:var(--muted);font-size:18px;text-wrap:pretty}
+.recap label{display:flex;align-items:baseline;gap:8px;font-weight:550}
+.amount{color:var(--accent);font-size:24px;font-variant-numeric:tabular-nums}
+#words{appearance:none;width:100%;height:32px;background:none;cursor:grab;margin-top:6px}
+#words:active{cursor:grabbing}
+#words::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--accent) var(--at,0%),#e3e1dc var(--at,0%))}
+#words::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--accent) var(--at,0%),#e3e1dc var(--at,0%))}
+#words::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:1px solid #dddcd9;box-shadow:0 3px 10px #30230830}
+#words::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid #dddcd9;box-shadow:0 3px 10px #30230830}
+/* Laid out like the app's recap, which is 540 units wide. */
+.recap-card{position:relative;container-type:inline-size;aspect-ratio:1;background:#1c1c1e;color:#fff;border-radius:24px;overflow:hidden;box-shadow:0 30px 70px -30px #43372a80;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center}
+.recap-card canvas{position:absolute;inset:0;width:100%;height:100%}
+.recap-card p{position:absolute;inset-inline:3cqw;line-height:1.25}
+.date{top:4.8cqw;color:#8e8e93;font-size:3.3cqw;font-weight:500}
+.count{top:8.6cqw;font:800 17cqw/1.05 ui-rounded,-apple-system,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important}
+.unit{top:26.6cqw;color:#ff4757;font-size:3.7cqw;font-weight:600}
+.joke{top:76cqw;height:10cqw;display:grid;place-content:center;white-space:pre-line;text-wrap:balance;font-size:3.9cqw;font-weight:700}
+.facts-row{top:89cqw;display:flex;justify-content:center;gap:5cqw;font-size:2.9cqw;color:#8e8e93;white-space:nowrap}
+.facts-row b{color:#fff}
+html[dir=rtl] :is(h1,h2,.brand,.intro p){letter-spacing:normal}
+html[dir=rtl] h2{line-height:1.45;font-weight:800;font-size:clamp(28px,3.6vw,42px)}
 html[dir=rtl] h1{font-size:min(5.6vw,6.7svh,60px);line-height:1.45;font-weight:800}
 html[dir=rtl] em{font:inherit}
 html[dir=rtl] details{line-height:1.9}
@@ -95,6 +121,8 @@ html[dir=rtl] details{line-height:1.9}
  .facts{font-size:14px;gap:8px 14px}
  .cta{font-size:16px}
  body>footer{font-size:12px;min-height:48px}
+ .perch{width:64px;height:56px;inset-inline-end:2px}.tabs{justify-content:flex-start}
+ .recap{grid-template-columns:1fr;gap:34px;margin-top:40px}.recap-text p{font-size:16px;margin:12px 0 24px}
 }
 @media(max-width:430px){nav a[href="https://github.com/pmzi/gooya"]{display:none}}
 @media(max-width:385px){.languages button{padding:7px 5px}.replay{padding-inline:8px}.tabs button{padding:7px}.wave i:nth-child(n+5){display:none}}

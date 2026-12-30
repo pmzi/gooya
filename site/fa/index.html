@@ -27,6 +27,7 @@
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preload" href="../fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<script src="../fun.js" defer></script>
 <script src="../main.js" defer></script>
 </head>
 <body>
@@ -50,6 +51,7 @@
   <section class="demo" aria-label="نمونهٔ تعاملی با جمله‌های آماده">
     <div class="tabs" role="group" aria-label="محل تایپ"><button data-app="0" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 8 0 0 1-9 8q-2 0-4-.7L3 20l1.5-4A9 8 0 1 1 21 11Z"/></svg>پیام</button><button data-app="1" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 8h16M8 12h8m-8 4h5"/></svg>یادداشت</button><button data-app="2" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>جست‌وجو</button></div>
     <div class="paper">
+      <canvas class="perch" aria-hidden="true"></canvas>
       <div class="field"></div>
       <div class="controls">
         <div class="languages" role="group" aria-label="زبان نمونه"><button lang="en" data-language="en" aria-pressed="false">English</button><button lang="fa" data-language="fa" aria-pressed="true">فارسی</button><button lang="es" data-language="es" aria-pressed="false">Español</button></div>
@@ -66,6 +68,22 @@
     <p>مک با تراشهٔ اپل · <bdi>macOS 14+</bdi> · <button class="guide">راهنمای نصب</button></p>
   </div>
 </main>
+<section class="recap">
+  <div class="recap-text">
+    <h2>ببینید امروز <em>چقدر حرف زدید.</em></h2>
+    <p>گویا آخر روز از شمار واژه‌هایتان یک نمایش کوتاه می‌سازد که می‌توانید عکس یا ویدیوی آن را ذخیره کنید. فقط عددها را نگه می‌دارد، نه حرف‌هایتان را.</p>
+    <label for="words">واژه‌های امروز: <b class="amount"></b></label>
+    <input id="words" type="range" min="0" max="100" value="68" dir="ltr">
+  </div>
+  <div class="recap-card" lang="en" dir="ltr">
+    <canvas aria-hidden="true"></canvas>
+    <p class="date"></p>
+    <p class="count" aria-hidden="true"></p>
+    <p class="unit"></p>
+    <p class="joke"></p>
+    <p class="facts-row"></p>
+  </div>
+</section>
 <footer>
   <a href="https://github.com/pmzi/gooya">رایگان و متن‌باز ↗</a>
   <a href="https://github.com/pmzi/gooya/releases/tag/v1.1.0" dir="ltr">Gooya v1.1.0</a>

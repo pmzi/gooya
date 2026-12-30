@@ -12,6 +12,7 @@ const examples = {
 let app = 0, language = fa ? 'fa' : 'en', preview, timer;
 function stop() {
   clearTimeout(timer);
+  document.dispatchEvent(new Event('gooya:stop'));
   replay.classList.remove('playing');
   replay.lastChild.textContent = fa ? 'پخش دوباره' : 'Replay';
 }
@@ -27,6 +28,8 @@ function play() {
   let index = 0;
   function next() {
     preview.textContent = words.slice(0, ++index).join(' ');
+    // fun.js lets the face spit the word out.
+    document.dispatchEvent(new CustomEvent('gooya:word', {detail: preview}));
     if (index === words.length) return stop();
     timer = setTimeout(next, 175);
   }
